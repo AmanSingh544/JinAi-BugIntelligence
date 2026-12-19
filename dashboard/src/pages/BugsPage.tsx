@@ -155,7 +155,7 @@ export default function BugsPage() {
             <SlidersHorizontal size={13} />
             Filters
             {activeFilters > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-indigo-500 text-[9px] font-bold text-white flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-th-accent text-[9px] font-bold text-white flex items-center justify-center">
                 {activeFilters}
               </span>
             )}
@@ -224,7 +224,7 @@ export default function BugsPage() {
                           className={cn(
                             'text-[11px] px-2.5 py-0.5 rounded-full border transition-all duration-150',
                             selectedStatuses.includes(s)
-                              ? 'bg-indigo-500/15 border-indigo-500/50 text-indigo-500'
+                              ? 'bg-th-accent/15 border-th-accent/50 text-th-accent'
                               : 'bg-transparent border-th text-th-3 hover:border-th hover:text-th-2'
                           )}
                         >
@@ -243,7 +243,7 @@ export default function BugsPage() {
                       type="date"
                       value={dateFrom}
                       onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
-                      className="h-6 bg-th-surface border border-th rounded px-2 text-[11px] text-th-2 focus:outline-none focus:border-indigo-500"
+                      className="h-6 bg-th-surface border border-th rounded px-2 text-[11px] text-th-2 focus:outline-none focus:border-th-accent"
                       style={{ colorScheme: 'var(--th-color-scheme, normal)' }}
                     />
                     <span className="text-th-3 text-xs">→</span>
@@ -251,7 +251,7 @@ export default function BugsPage() {
                       type="date"
                       value={dateTo}
                       onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
-                      className="h-6 bg-th-surface border border-th rounded px-2 text-[11px] text-th-2 focus:outline-none focus:border-indigo-500"
+                      className="h-6 bg-th-surface border border-th rounded px-2 text-[11px] text-th-2 focus:outline-none focus:border-th-accent"
                       style={{ colorScheme: 'var(--th-color-scheme, normal)' }}
                     />
                   </div>
@@ -293,7 +293,7 @@ export default function BugsPage() {
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            className="flex items-center justify-center gap-2 w-full py-2 bg-indigo-500/10 border-b border-indigo-500/20 text-xs text-indigo-400 hover:bg-indigo-500/15 transition-colors duration-150"
+            className="flex items-center justify-center gap-2 w-full py-2 bg-th-accent/10 border-b border-th-accent/20 text-xs text-th-accent-3 hover:bg-th-accent/15 transition-colors duration-150"
             onClick={() => { setNewBugsBanner(false); setPage(1); }}
           >
             <RefreshCw size={11} />
@@ -309,9 +309,9 @@ export default function BugsPage() {
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            className="flex items-center gap-3 px-6 py-2.5 bg-indigo-500/10 border-b border-indigo-500/20"
+            className="flex items-center gap-3 px-6 py-2.5 bg-th-accent/10 border-b border-th-accent/20"
           >
-            <span className="text-xs text-indigo-400 font-medium">
+            <span className="text-xs text-th-accent-3 font-medium">
               {selectedBugs.size} selected
             </span>
             <div className="flex items-center gap-2 ml-auto">
@@ -365,7 +365,7 @@ export default function BugsPage() {
                   <div
                     className={cn(
                       'w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0 cursor-pointer transition-all duration-150',
-                      selectedBugs.has(b.id) ? 'bg-indigo-500 border-indigo-500' : 'bg-th-surface border-th hover:border-zinc-600'
+                      selectedBugs.has(b.id) ? 'bg-th-accent border-th-accent' : 'bg-th-surface border-th hover:border-th-card-hov'
                     )}
                     onClick={() => {
                       const next = new Set(selectedBugs);
@@ -412,7 +412,7 @@ export default function BugsPage() {
                     </div>
                     <div className="flex items-center flex-wrap gap-1.5 mt-1.5">
                       {b.archivedAt && (
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-zinc-700/50 text-th-3 uppercase tracking-wide">
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-th-surface-3 text-th-3 uppercase tracking-wide">
                           Archived
                         </span>
                       )}

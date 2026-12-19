@@ -331,7 +331,7 @@ export default function BugDetailPage() {
         <Link to={`/projects/${projectId}/bugs`} className="flex items-center gap-1.5 text-th-3 hover:text-th-2 transition-colors duration-150">
           <ArrowLeft size={12} /> Bugs
         </Link>
-        <ChevronRight size={10} className="text-zinc-700" />
+        <ChevronRight size={10} className="text-th-3" />
         <span className="text-th-3 truncate max-w-xs">{bug.summary}</span>
       </motion.div>
 
@@ -344,14 +344,14 @@ export default function BugDetailPage() {
                 value={draft.summary}
                 onChange={(e) => setDraft((d) => ({ ...d, summary: e.target.value }))}
                 maxLength={500}
-                className="flex-1 text-[15px] font-bold text-th leading-snug bg-th-surface-2 border border-th rounded-md px-2 py-1 focus:outline-none focus:border-indigo-500/50"
+                className="flex-1 text-[15px] font-bold text-th leading-snug bg-th-surface-2 border border-th rounded-md px-2 py-1 focus:outline-none focus:border-th-accent/50"
               />
             ) : (
               <h1 className="text-[15px] font-bold text-th leading-snug flex-1">{bug.summary}</h1>
             )}
             <div className="flex items-center gap-2 flex-shrink-0">
               {bug.archivedAt && (
-                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-zinc-700/50 text-th-3 uppercase tracking-wider">Archived</span>
+                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-th-surface-3 text-th-3 uppercase tracking-wider">Archived</span>
               )}
               {bug.regressionDetectedAt && (
                 <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-red-500/10 text-red-400 border border-red-500/20 uppercase tracking-wider">Regression</span>
@@ -489,7 +489,7 @@ export default function BugDetailPage() {
           <FadeUp key={title} delay={delay}>
             <Card className="h-full card-hover">
               <div className="flex items-center gap-1.5 mb-2">
-                <div className="w-1 h-3.5 rounded-full bg-indigo-500/60" />
+                <div className="w-1 h-3.5 rounded-full bg-th-accent/60" />
                 <CardTitle className="text-[11px] uppercase tracking-wider text-th-3">{title}</CardTitle>
               </div>
               {editing ? (
@@ -497,7 +497,7 @@ export default function BugDetailPage() {
                   value={draft[draftKey]}
                   onChange={(e) => setDraft((d) => ({ ...d, [draftKey]: e.target.value }))}
                   rows={5}
-                  className="w-full text-xs text-th-2 leading-relaxed bg-th-surface-2 border border-th rounded-md px-2 py-1.5 focus:outline-none focus:border-indigo-500/50 resize-y"
+                  className="w-full text-xs text-th-2 leading-relaxed bg-th-surface-2 border border-th rounded-md px-2 py-1.5 focus:outline-none focus:border-th-accent/50 resize-y"
                 />
               ) : (
                 <p className="text-xs text-th-2 leading-relaxed">{content}</p>
@@ -508,7 +508,7 @@ export default function BugDetailPage() {
         <FadeUp delay={0.21}>
           <Card className="h-full card-hover">
             <div className="flex items-center gap-1.5 mb-2">
-              <div className="w-1 h-3.5 rounded-full bg-indigo-500/60" />
+              <div className="w-1 h-3.5 rounded-full bg-th-accent/60" />
               <CardTitle className="text-[11px] uppercase tracking-wider text-th-3">Steps to Reproduce</CardTitle>
             </div>
             {editing ? (
@@ -517,7 +517,7 @@ export default function BugDetailPage() {
                 onChange={(e) => setDraft((d) => ({ ...d, steps: e.target.value }))}
                 rows={5}
                 placeholder="One step per line"
-                className="w-full text-xs text-th-2 leading-relaxed bg-th-surface-2 border border-th rounded-md px-2 py-1.5 focus:outline-none focus:border-indigo-500/50 resize-y"
+                className="w-full text-xs text-th-2 leading-relaxed bg-th-surface-2 border border-th rounded-md px-2 py-1.5 focus:outline-none focus:border-th-accent/50 resize-y"
               />
             ) : (
               <ol className="space-y-1.5">
@@ -732,7 +732,7 @@ export default function BugDetailPage() {
                         a.status === 'merged' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
                         a.status === 'pr_open' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
                         a.status === 'failed' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
-                        a.status === 'cancelled' ? 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20' :
+                        a.status === 'cancelled' ? 'bg-th-surface-2 text-th-2 border-th' :
                         'bg-amber-500/10 text-amber-400 border-amber-500/20'
                       )}>
                         {a.status}
@@ -808,7 +808,7 @@ export default function BugDetailPage() {
             <ParticleCanvas />
             {chatMessages.length === 0 && !chatLoading && (
               <div className="py-6 text-center">
-                <MessageSquare size={16} className="text-zinc-700 mx-auto mb-2" />
+                <MessageSquare size={16} className="text-th-3 mx-auto mb-2" />
                 <p className="text-xs text-th-3">No messages yet. Ask anything about this bug.</p>
               </div>
             )}
@@ -821,7 +821,7 @@ export default function BugDetailPage() {
                 className={cn(
                   'relative max-w-[88%] px-3.5 py-2.5 rounded-2xl',
                   m.role === 'user'
-                    ? 'self-end bg-indigo-500 text-white rounded-br-sm'
+                    ? 'self-end bg-th-accent text-white rounded-br-sm'
                     : 'self-start bg-th-surface-2/80 border border-th/50 text-th-2 rounded-bl-sm'
                 )}
               >
@@ -838,7 +838,7 @@ export default function BugDetailPage() {
                 {[0, 1, 2].map((i) => (
                   <motion.div
                     key={i}
-                    className="w-1.5 h-1.5 rounded-full bg-zinc-500"
+                    className="w-1.5 h-1.5 rounded-full bg-th-3"
                     animate={{ opacity: [0.3, 1, 0.3], y: [0, -3, 0] }}
                     transition={{ duration: 1, repeat: Infinity, delay: i * 0.18 }}
                   />
@@ -851,7 +851,7 @@ export default function BugDetailPage() {
           {/* Input */}
           <div className="p-4 border-t border-th-sub flex gap-2 bg-th-surface">
             <input
-              className="flex-1 bg-th-surface-2/60 border border-th/60 rounded-lg px-3 py-2 text-xs text-th placeholder:text-th-3 focus:outline-none focus:border-indigo-500/70 focus:bg-th-surface-2 transition-all duration-150"
+              className="flex-1 bg-th-surface-2/60 border border-th/60 rounded-lg px-3 py-2 text-xs text-th placeholder:text-th-3 focus:outline-none focus:border-th-accent/70 focus:bg-th-surface-2 transition-all duration-150"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void sendChatMessage(); } }}

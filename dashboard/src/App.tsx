@@ -296,7 +296,7 @@ function ProjectLayout({ children }: { children: React.ReactNode }) {
                 className="overflow-hidden flex items-center justify-center"
                 style={{ width: 32, height: 32 }}
               >
-                <JinniLogo size={18} variant="icon" />
+                <JinniLogo size={28} variant="icon" />
               </motion.div>
             )}
           </AnimatePresence>

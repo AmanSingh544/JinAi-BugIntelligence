@@ -21,7 +21,7 @@ const SEVERITY_COLORS: Record<string, string> = {
   high: 'bg-orange-500',
   medium: 'bg-amber-500',
   low: 'bg-green-500',
-  unknown: 'bg-zinc-600',
+  unknown: 'bg-th-3',
 };
 
 export default function OverviewPage() {
@@ -57,7 +57,7 @@ export default function OverviewPage() {
   );
 
   const statCards = [
-    { label: 'Total Bugs', value: stats?.totalBugs ?? 0, icon: <Bug size={14} />, color: 'text-indigo-400', bg: 'bg-indigo-500/10 border-indigo-500/20' },
+    { label: 'Total Bugs', value: stats?.totalBugs ?? 0, icon: <Bug size={14} />, color: 'text-th-accent-3', bg: 'bg-th-accent/10 border-th-accent/20' },
     { label: 'Open',       value: stats?.openBugs ?? 0,  icon: <AlertTriangle size={14} />, color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20' },
     { label: 'Regressions', value: stats?.regressions ?? 0, icon: <TrendingUp size={14} />, color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20' },
     { label: 'Integrations', value: stats?.activeIntegrations ?? 0, icon: <Zap size={14} />, color: 'text-green-400', bg: 'bg-green-500/10 border-green-500/20' },
@@ -92,7 +92,7 @@ export default function OverviewPage() {
                   <div className={cn('w-6 h-6 rounded-md border flex items-center justify-center', s.bg, s.color)}>
                     {s.icon}
                   </div>
-                  <ArrowUpRight size={12} className="text-zinc-700" />
+                  <ArrowUpRight size={12} className="text-th-3" />
                 </div>
                 <div className="text-2xl font-bold text-th tabular-nums">{s.value.toLocaleString()}</div>
                 <div className="text-[11px] text-th-3 mt-0.5">{s.label}</div>
@@ -127,7 +127,7 @@ export default function OverviewPage() {
                     <div className="relative w-full group" style={{ height: BAR_MAX }}>
                       <div className="absolute bottom-0 w-full flex items-end" style={{ height: BAR_MAX }}>
                         <motion.div
-                          className="w-full bg-indigo-500/30 hover:bg-indigo-500/60 rounded-sm transition-colors duration-150 cursor-default"
+                          className="w-full bg-th-accent/30 hover:bg-th-accent/60 rounded-sm transition-colors duration-150 cursor-default"
                           initial={{ height: 0 }}
                           animate={{ height: barH }}
                           transition={{ delay: i * 0.04, duration: 0.35, ease: 'easeOut' }}
@@ -165,7 +165,7 @@ export default function OverviewPage() {
                   <span className="w-14 text-[11px] text-th-3 capitalize">{s.severity}</span>
                   <div className="flex-1 h-1.5 bg-th-surface-2 rounded-full overflow-hidden">
                     <motion.div
-                      className={cn('h-full rounded-full', SEVERITY_COLORS[s.severity] ?? 'bg-zinc-600')}
+                      className={cn('h-full rounded-full', SEVERITY_COLORS[s.severity] ?? 'bg-th-3')}
                       initial={{ width: 0 }}
                       animate={{ width: `${(s.count / maxSeverity) * 100}%` }}
                       transition={{ delay: i * 0.05, duration: 0.4 }}
@@ -185,7 +185,7 @@ export default function OverviewPage() {
         <Card padding="none">
           <CardHeader className="px-5 pt-5 pb-0 mb-0">
             <CardTitle>Top Clusters</CardTitle>
-            <Link to={`/projects/${projectId}/clusters`} className="flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 transition-colors duration-150">
+            <Link to={`/projects/${projectId}/clusters`} className="flex items-center gap-1 text-[11px] text-th-accent-3 hover:text-th transition-colors duration-150">
               View all <ArrowRight size={11} />
             </Link>
           </CardHeader>
@@ -220,7 +220,7 @@ export default function OverviewPage() {
         <Card padding="none">
           <CardHeader className="px-5 pt-5 pb-0 mb-0">
             <CardTitle>Recent Regressions</CardTitle>
-            <Link to={`/projects/${projectId}/bugs`} className="flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 transition-colors duration-150">
+            <Link to={`/projects/${projectId}/bugs`} className="flex items-center gap-1 text-[11px] text-th-accent-3 hover:text-th transition-colors duration-150">
               View all <ArrowRight size={11} />
             </Link>
           </CardHeader>

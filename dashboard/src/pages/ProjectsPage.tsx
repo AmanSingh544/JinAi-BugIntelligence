@@ -227,8 +227,8 @@ export default function ProjectsPage() {
                   className="group block bg-th-surface border border-th rounded-lg p-5 hover:border-th-card-hov hover:bg-th-surface-2 transition-all duration-150"
                 >
                   <div className="flex items-start justify-between mb-3">
-                    <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
-                      <FolderOpen size={14} className="text-indigo-400" />
+                    <div className="w-8 h-8 rounded-lg bg-th-accent/10 border border-th-accent/20 flex items-center justify-center">
+                      <FolderOpen size={14} className="text-th-accent-3" />
                     </div>
                     <ChevronRight size={14} className="text-th-3 group-hover:text-th-2 transition-colors duration-150 mt-0.5" />
                   </div>

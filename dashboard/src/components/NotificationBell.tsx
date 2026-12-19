@@ -5,6 +5,7 @@ import { api } from '../api';
 import type { UserNotification } from '../api';
 import { useEventSource } from '../hooks/useEventSource';
 import { cn, formatRelativeTime } from '../lib/utils';
+import { JinniLoader } from './JinniLoader';
 
 const SEVERITY_COLORS: Record<string, string> = {
   critical: 'bg-red-400',
@@ -113,7 +114,7 @@ export default function NotificationBell() {
                 {unreadCount > 0 && (
                   <button
                     onClick={() => void markAllAsRead()}
-                    className="flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 transition-colors duration-150"
+                    className="flex items-center gap-1 text-[11px] text-th-accent-3 hover:text-th transition-colors duration-150"
                   >
                     <CheckCheck size={11} /> All read
                   </button>
@@ -127,10 +128,10 @@ export default function NotificationBell() {
             {/* Body */}
             <div className="max-h-72 overflow-y-auto">
               {loading ? (
-                <div className="px-4 py-6 text-center text-xs text-th-3">Loading...</div>
+                <div className="px-4 py-6 flex justify-center"><JinniLoader variant="ring" size={40} label="Loading notifications" /></div>
               ) : notifications.length === 0 ? (
                 <div className="px-4 py-8 text-center">
-                  <Bell size={16} className="text-zinc-700 mx-auto mb-2" />
+                  <Bell size={16} className="text-th-3 mx-auto mb-2" />
                   <p className="text-xs text-th-3">No notifications</p>
                 </div>
               ) : (
@@ -146,7 +147,7 @@ export default function NotificationBell() {
                   >
                     <div className="flex items-start gap-2">
                       {n.severity && (
-                        <div className={cn('w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0', SEVERITY_COLORS[n.severity] ?? 'bg-zinc-500')} />
+                        <div className={cn('w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0', SEVERITY_COLORS[n.severity] ?? 'bg-th-3')} />
                       )}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
@@ -156,7 +157,7 @@ export default function NotificationBell() {
                           </span>
                         </div>
                         {n.body && <p className="text-[11px] text-th-3 mt-0.5 line-clamp-2">{n.body}</p>}
-                        <p className="text-[10px] text-zinc-700 mt-0.5">
+                        <p className="text-[10px] text-th-3 mt-0.5">
                           {n.project?.name}
                           {n.bug?.summary ? ` · ${n.bug.summary.slice(0, 40)}` : ''}
                         </p>

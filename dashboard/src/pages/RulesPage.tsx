@@ -203,7 +203,7 @@ export default function RulesPage() {
               className="flex items-center justify-between gap-3 bg-th-surface border border-th rounded-lg px-4 py-3"
             >
               <div className="flex items-center gap-3">
-                <div className={cn('w-2 h-2 rounded-full flex-shrink-0', r.is_active ? 'bg-green-400' : 'bg-zinc-600')} />
+                <div className={cn('w-2 h-2 rounded-full flex-shrink-0', r.is_active ? 'bg-green-400' : 'bg-th-3')} />
                 <div>
                   <div className="text-xs font-medium text-th">{r.name}</div>
                   <div className="text-[10px] text-th-3 mt-0.5">

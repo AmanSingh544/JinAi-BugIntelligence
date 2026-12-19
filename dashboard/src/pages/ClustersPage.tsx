@@ -76,14 +76,14 @@ function DetailPanel({
                     title={`${t.date}: ${t.count}`}
                   >
                     <motion.div
-                      className="w-full bg-indigo-500/20 hover:bg-indigo-500/40 rounded-sm transition-colors duration-150 cursor-default"
+                      className="w-full bg-th-accent/20 hover:bg-th-accent/40 rounded-sm transition-colors duration-150 cursor-default"
                       style={{ height: `${(t.count / maxTrend) * 100}%`, minHeight: t.count > 0 ? 2 : 0 }}
                       initial={{ scaleY: 0, originY: '100%' }}
                       animate={{ scaleY: 1 }}
                       transition={{ delay: i * 0.012, duration: 0.3, ease: 'easeOut' }}
                     />
                     {i % 5 === 0 && (
-                      <span className="text-[8px] text-zinc-700">{t.date.slice(5)}</span>
+                      <span className="text-[8px] text-th-3">{t.date.slice(5)}</span>
                     )}
                   </div>
                 ))}
@@ -208,7 +208,7 @@ export default function ClustersPage() {
                   className={cn(
                     'w-full text-left rounded-lg border p-4 transition-all duration-150',
                     selectedClusterId === c.id
-                      ? 'bg-blue-900/10 border-[rgba(43,108,176,0.3)]'
+                      ? 'bg-th-accent/10 border-th-accent/40'
                       : 'bg-th-surface border-th hover:border-th hover:bg-th-surface-2/50'
                   )}
                 >

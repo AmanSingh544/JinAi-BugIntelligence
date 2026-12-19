@@ -68,7 +68,7 @@ export default function ActivityFeedPage() {
               className="flex items-center justify-between gap-4 bg-th-surface border border-th rounded-lg px-4 py-3"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-6 h-6 rounded-full bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-[10px] font-bold text-indigo-400 flex-shrink-0 uppercase">
+                <div className="w-6 h-6 rounded-full bg-th-accent/10 border border-th-accent/20 flex items-center justify-center text-[10px] font-bold text-th-accent-3 flex-shrink-0 uppercase">
                   {log.actor.email[0]}
                 </div>
                 <div className="min-w-0">
@@ -83,7 +83,7 @@ export default function ActivityFeedPage() {
               {log.entity_id && log.entity_type === 'bug' && projectId && (
                 <Link
                   to={`/projects/${projectId}/bugs/${log.entity_id}`}
-                  className="flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 transition-colors duration-150 flex-shrink-0"
+                  className="flex items-center gap-1 text-[11px] text-th-accent-3 hover:text-th transition-colors duration-150 flex-shrink-0"
                 >
                   View <ExternalLink size={10} />
                 </Link>

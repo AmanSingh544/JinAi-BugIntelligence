@@ -47,7 +47,7 @@ export const Pagination: React.FC<PaginationProps> = ({ page, limit, total, onPa
               className={cn(
                 'w-7 h-7 flex items-center justify-center rounded-md text-xs font-medium transition-all duration-150',
                 p === page
-                  ? 'bg-indigo-500 text-white'
+                  ? 'bg-th-accent text-white'
                   : 'bg-th-surface border border-th text-th-2 hover:bg-th-surface-2 hover:border-th'
               )}
             >

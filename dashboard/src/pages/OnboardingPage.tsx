@@ -68,7 +68,7 @@ export default function OnboardingPage() {
                   { n: '3', t: 'Review AI analysis', d: 'See root causes, steps to reproduce, and fix suggestions.' },
                 ].map((s) => (
                   <div key={s.n} className="flex gap-3">
-                    <div className="w-5 h-5 rounded-full bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-[10px] font-bold text-indigo-400 flex-shrink-0 mt-0.5">
+                    <div className="w-5 h-5 rounded-full bg-th-accent/20 border border-th-accent/30 flex items-center justify-center text-[10px] font-bold text-th-accent-3 flex-shrink-0 mt-0.5">
                       {s.n}
                     </div>
                     <div>

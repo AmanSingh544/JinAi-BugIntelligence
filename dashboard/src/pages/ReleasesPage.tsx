@@ -75,7 +75,7 @@ export default function ReleasesPage() {
           <p className="text-xs text-th-2">
             Sourcemaps upload automatically via the CLI in your CI/CD pipeline.
           </p>
-          <code className="text-[10px] font-mono text-indigo-400 mt-1 block">npx @bug-intelligence/sourcemap-upload --release $VERSION --dir dist/</code>
+          <code className="text-[10px] font-mono text-th-accent-3 mt-1 block">npx @bug-intelligence/sourcemap-upload --release $VERSION --dir dist/</code>
         </div>
       </div>
 
@@ -153,7 +153,7 @@ export default function ReleasesPage() {
                                 <th className="text-[10px] font-semibold text-th-3 uppercase tracking-widest pb-2">Hash</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-zinc-800">
+                            <tbody className="divide-y divide-[var(--th-border)]">
                               {r._sourcemaps.map((sm) => (
                                 <tr key={sm.id}>
                                   <td className="py-2 pr-4 font-mono text-[10px] text-th-2 max-w-[200px] truncate">{sm.minified_filename}</td>

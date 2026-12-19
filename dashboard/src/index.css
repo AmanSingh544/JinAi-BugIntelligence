@@ -12,6 +12,38 @@
   --radius-2xl: 20px;
 }
 
+/* Theme colours as Tailwind colours, so `bg-th-accent/10`, `border-th-accent/30`,
+   `text-th-accent-3` etc. follow the active theme (jinAi design system: actions and
+   focus use th-accent, never a raw indigo). */
+@theme inline {
+  --color-th-accent:   var(--th-accent);
+  --color-th-accent-2: var(--th-accent-2);
+  --color-th-accent-3: var(--th-accent-3);
+  --color-th-danger:   var(--th-danger);
+  --color-th-success:  var(--th-success);
+  --color-th-warn:     var(--th-warn);
+}
+
+/* ── Brand colours (jinAi design system) ─────────────────────────────────── */
+/* For the logo, wordmark and loader only. The product UI uses th-accent.    */
+:root {
+  --magenta:    #ec57f7;  /* wordmark gradient start */
+  --orchid:     #d25efa;
+  --violet:     #986ffd;
+  --periwinkle: #7178fc;  /* wordmark gradient end */
+  --smoke:      #ab52f7;  /* genie smoke, glows */
+  --spirit:     #6f46c3;
+  --gold:       #f2a93a;  /* the lamp */
+  --gold-light: #fcda5b;
+  --slate:      #7d93bc;
+
+  /* In-app text wordmark (JinniLogo) */
+  --wordmark-pink:   #f472b6;
+  --wordmark-purple: #c084fc;
+  --wordmark-indigo: #818cf8;
+  --wordmark-slate:  #8892b0;
+}
+
 /* ── Dark theme (default) ────────────────────────────────────────────────── */
 /* WCAG AA: all text/bg pairs ≥ 4.5:1 */
 html, html[data-theme="dark"] {
@@ -24,8 +56,8 @@ html, html[data-theme="dark"] {
   --th-border-sub: #1f1f22;   /* slightly lighter than bg */
   --th-text:       #fafafa;   /* zinc-50 – 15.3:1 on bg */
   --th-text-2:     #a1a1aa;   /* zinc-400 – 5.9:1 on surface */
-  --th-text-3:     #71717a;   /* zinc-500 – 4.6:1 on surface */
-  --th-accent:     #6366f1;   /* indigo-500 */
+  --th-text-3:     #71717a;   /* zinc-500 – 3.9:1 on surface: tertiary text only, below AA for body copy */
+  --th-accent:     #6366f1;   /* indigo-500 – white text on it is 4.47:1 */
   --th-accent-2:   #4f46e5;   /* indigo-600 */
   --th-accent-3:   #818cf8;   /* indigo-400 */
   --th-danger:     #ef4444;   /* red-500 */
@@ -272,7 +304,7 @@ code, pre { font-family: var(--font-mono); }
 /* ── Misc interactions ───────────────────────────────────────────────────── */
 button:active:not(:disabled) { transform: scale(0.97); }
 .copy-btn { transition: color 0.15s ease; }
-.copy-btn.copied { color: #4ade80; }
+.copy-btn.copied { color: var(--th-success); }
 
 /* ── Semantic theme utilities ────────────────────────────────────────────── */
 /*
@@ -349,4 +381,29 @@ button:active:not(:disabled) { transform: scale(0.97); }
 .animate-fade-up, .animate-fade-in, .animate-scale-in, .animate-slide-left,
 button:active, .card-hover, .skeleton {
   transition: inherit;
+}
+
+/* ── JinniLoader (jinAi design system) ───────────────────────────────────── */
+.jinni-loader { position: relative; max-width: 100%; }
+.jinni-loader > img, .jinni-loader > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.jinni-loader__float { transform-origin: 55% 78%; animation: jinni-float 2.6s ease-in-out infinite; }
+.jinni-loader__rise  { transform-origin: 55% 78%; animation: jinni-rise 3s ease-in-out infinite; }
+.jinni-loader__ring  { transform-origin: 60px 60px; animation: jinni-ring 1.2s linear infinite; }
+.jinni-loader__fill  { animation: jinni-fill 2.2s ease-in-out infinite; }
+@keyframes jinni-float { 50% { transform: rotate(1.5deg) scale(1.035); filter: drop-shadow(0 0 14px var(--smoke)); } }
+@keyframes jinni-rise {
+  0%       { transform: scale(.05); opacity: 0; }
+  45%, 80% { transform: scale(1);   opacity: 1; }
+  100%     { transform: scale(1.03); opacity: 0; }
+}
+@keyframes jinni-ring { to { transform: rotate(360deg); } }
+@keyframes jinni-fill { 0% { transform: translateY(102px); } 75%, 100% { transform: translateY(0); } }
+
+/* ── Reduced motion ──────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton, .animate-spin, .animate-pulse, .jinni-loader * { animation: none !important; }
+  .animate-fade-up, .animate-fade-in, .animate-scale-in, .animate-slide-left {
+    animation: none !important; opacity: 1; transform: none;
+  }
+  button:active:not(:disabled) { transform: none; }
 }

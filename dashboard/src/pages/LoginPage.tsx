@@ -39,7 +39,7 @@ export default function LoginPage() {
   }
 
   const inputBase = [
-    'w-full h-11 pt-4 pb-1 px-4 rounded-xl text-sm',
+    'w-full h-11 pt-4 pb-1 px-4 rounded-md text-sm',
     'input-th border',
     'focus:outline-none transition-all duration-150',
     '[&:-webkit-autofill]:![background-color:var(--th-input-bg)]',
@@ -53,14 +53,14 @@ export default function LoginPage() {
       {/* ── Ambient background ── */}
       <div className="absolute inset-0 pointer-events-none select-none">
         <div className="absolute top-[-15%] left-[-5%] w-[600px] h-[600px] rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(99,102,241,0.13) 0%, transparent 70%)' }} />
+          style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--th-accent) 13%, transparent) 0%, transparent 70%)' }} />
         <div className="absolute bottom-[-15%] right-[-5%] w-[550px] h-[550px] rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(139,92,246,0.10) 0%, transparent 70%)' }} />
+          style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--violet) 10%, transparent) 0%, transparent 70%)' }} />
         <div className="absolute top-[35%] right-[25%] w-[350px] h-[350px] rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(59,130,246,0.05) 0%, transparent 70%)' }} />
+          style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--periwinkle) 5%, transparent) 0%, transparent 70%)' }} />
         <div className="absolute inset-0 opacity-[0.03]"
           style={{
-            backgroundImage: 'radial-gradient(circle, #818cf8 1px, transparent 1px)',
+            backgroundImage: 'radial-gradient(circle, var(--th-accent-3) 1px, transparent 1px)',
             backgroundSize: '28px 28px',
           }} />
       </div>
@@ -83,7 +83,7 @@ export default function LoginPage() {
           className="text-xs text-th-3 hover:text-th transition-colors duration-150"
         >
           {mode === 'login' ? 'New here?' : 'Have an account?'}
-          <span className="ml-1.5 text-indigo-400 font-medium underline underline-offset-2">
+          <span className="ml-1.5 text-th-accent-3 font-medium underline underline-offset-2">
             {mode === 'login' ? 'Sign up' : 'Sign in'}
           </span>
         </button>
@@ -103,7 +103,7 @@ export default function LoginPage() {
           >
             {/* Genie — faint background anchored to the right edge */}
             <img
-              src="/image-1.png"
+              src="/brand/jinai-genie.webp"
               alt=""
               aria-hidden
               className="absolute -right-10 top-1/2 -translate-y-1/2 w-72 pointer-events-none select-none"
@@ -111,15 +111,15 @@ export default function LoginPage() {
             />
 
             {/* Eyebrow badge */}
-            <div className="flex items-center gap-1.5 w-fit px-2 py-0.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 mb-3">
-              <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
-              <span className="text-[10px] text-indigo-400 font-medium tracking-widest uppercase">AI Error Intelligence</span>
+            <div className="flex items-center gap-1.5 w-fit px-2 py-0.5 rounded-full border border-th-accent/30 bg-th-accent/10 mb-3">
+              <div className="w-1.5 h-1.5 rounded-full bg-th-accent-3 animate-pulse" />
+              <span className="text-[10px] text-th-accent-3 font-medium tracking-widest uppercase">AI Error Intelligence</span>
             </div>
 
             <h1 className="text-[32px] font-black leading-[1.07] tracking-tight text-th mb-2">
               Catch bugs<br />
               <span className="text-transparent bg-clip-text"
-                style={{ backgroundImage: 'linear-gradient(135deg, #818cf8 0%, #c084fc 60%, #818cf8 100%)' }}>
+                style={{ backgroundImage: 'linear-gradient(135deg, var(--wordmark-indigo) 0%, var(--wordmark-purple) 60%, var(--wordmark-indigo) 100%)' }}>
                 before users
               </span>
               <br />ever do.
@@ -166,20 +166,20 @@ export default function LoginPage() {
                 'Opens the Jira / GitHub ticket automatically',
               ].map((text) => (
                 <div key={text} className="flex items-start gap-2">
-                  <span className="text-indigo-500 text-[10px] mt-0.5 font-bold flex-shrink-0">→</span>
+                  <span className="text-th-accent text-[10px] mt-0.5 font-bold flex-shrink-0">→</span>
                   <span className="text-[11px] text-th-3 leading-relaxed">{text}</span>
                 </div>
               ))}
             </div>
 
             {/* Testimonial */}
-            <div className="pl-3 border-l-2 border-indigo-500/40">
+            <div className="pl-3 border-l-2 border-th-accent/40">
               <p className="text-[11px] text-th-3 italic leading-relaxed">
                 "We caught a critical regression 6 hours before it hit production.
                 The AI-written bug report saved us 40 minutes."
               </p>
               <div className="flex items-center gap-2 mt-1.5">
-                <div className="w-4 h-4 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-[7px] font-bold text-white">E</div>
+                <div className="w-4 h-4 rounded-full bg-th-accent flex items-center justify-center text-[8px] font-bold text-white">E</div>
                 <span className="text-[10px] text-th-3">Engineering Lead · Series B startup</span>
               </div>
             </div>
@@ -218,7 +218,7 @@ export default function LoginPage() {
             <div className="space-y-2 mb-4">
               <a
                 href={`${API_BASE}/auth/google`}
-                className="flex items-center gap-3 h-9 px-4 rounded-xl border border-th bg-th-surface-2 text-xs text-th-2 hover:border-th-card-hov hover:bg-th-surface-3 transition-all duration-150 group"
+                className="flex items-center gap-3 h-9 px-4 rounded-md border border-th bg-th-surface-2 text-xs text-th-2 hover:border-th-card-hov hover:bg-th-surface-3 transition-all duration-150 group"
               >
                 <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
                   <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -227,17 +227,17 @@ export default function LoginPage() {
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                 </svg>
                 <span className="flex-1">Continue with Google</span>
-                <ArrowRight size={13} className="text-zinc-700 group-hover:text-th-2 transition-colors" />
+                <ArrowRight size={13} className="text-th-3 group-hover:text-th-2 transition-colors" />
               </a>
               <a
                 href={`${API_BASE}/auth/github`}
-                className="flex items-center gap-3 h-9 px-4 rounded-xl border border-th bg-th-surface-2 text-xs text-th-2 hover:border-th-card-hov hover:bg-th-surface-3 transition-all duration-150 group"
+                className="flex items-center gap-3 h-9 px-4 rounded-md border border-th bg-th-surface-2 text-xs text-th-2 hover:border-th-card-hov hover:bg-th-surface-3 transition-all duration-150 group"
               >
                 <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M12 0C5.37 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.6.113.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/>
                 </svg>
                 <span className="flex-1">Continue with GitHub</span>
-                <ArrowRight size={13} className="text-zinc-700 group-hover:text-th-2 transition-colors" />
+                <ArrowRight size={13} className="text-th-3 group-hover:text-th-2 transition-colors" />
               </a>
             </div>
 
@@ -267,7 +267,7 @@ export default function LoginPage() {
                   required
                   autoComplete="email"
                   className={inputBase}
-                  style={{ borderColor: focused === 'email' ? 'rgba(129,140,248,0.5)' : undefined }}
+                  style={{ borderColor: focused === 'email' ? 'var(--th-accent)' : undefined }}
                 />
               </div>
 
@@ -288,7 +288,7 @@ export default function LoginPage() {
                   required
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   className={`${inputBase} pr-12`}
-                  style={{ borderColor: focused === 'password' ? 'rgba(129,140,248,0.5)' : undefined }}
+                  style={{ borderColor: focused === 'password' ? 'var(--th-accent)' : undefined }}
                 />
                 <button
                   type="button"
@@ -304,7 +304,7 @@ export default function LoginPage() {
                 <motion.div
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="flex items-center gap-2 text-xs text-red-400 bg-red-500/8 border border-red-500/15 rounded-xl px-3 py-2.5"
+                  className="flex items-center gap-2 text-xs text-red-400 bg-red-500/8 border border-red-500/15 rounded-md px-3 py-2.5"
                 >
                   <AlertCircle size={12} className="flex-shrink-0" />
                   {error}
@@ -313,7 +313,7 @@ export default function LoginPage() {
 
               {mode === 'login' && (
                 <div className="text-right">
-                  <Link to="/forgot-password" className="text-xs text-th-3 hover:text-indigo-400 transition-colors duration-150">
+                  <Link to="/forgot-password" className="text-xs text-th-3 hover:text-th-accent-3 transition-colors duration-150">
                     Forgot password?
                   </Link>
                 </div>
@@ -322,11 +322,8 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="relative w-full h-9 rounded-xl text-sm font-bold text-white overflow-hidden transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed group mt-1"
-                style={{ background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)' }}
+                className="relative w-full h-9 rounded-md text-sm font-semibold text-white bg-th-accent hover:bg-th-accent-2 shadow-sm overflow-hidden transition-colors duration-150 disabled:opacity-60 disabled:cursor-not-allowed mt-1"
               >
-                <span className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                  style={{ background: 'linear-gradient(135deg, #818cf8 0%, #a78bfa 100%)' }} />
                 <span className="relative flex items-center justify-center gap-2">
                   {loading ? (
                     <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">

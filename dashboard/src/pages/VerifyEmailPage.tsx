@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CheckCircle2, AlertCircle, Loader2, ArrowRight, ArrowLeft } from 'lucide-react';
+import { CheckCircle2, AlertCircle, ArrowRight, ArrowLeft } from 'lucide-react';
 import { JinniLogo } from '../components/JinniLogo';
+import { JinniLoader } from '../components/JinniLoader';
 import { api } from '../api';
 
 export default function VerifyEmailPage() {
@@ -41,11 +42,11 @@ export default function VerifyEmailPage() {
           <JinniLogo size={32} variant="full" />
         </div>
 
-        <div className="bg-th-surface border border-th rounded-xl p-8 text-center">
+        <div className="bg-th-surface border border-th rounded-lg p-8 text-center">
           {status === 'loading' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-              <div className="w-12 h-12 rounded-full bg-th-surface-2 border border-th flex items-center justify-center mx-auto mb-4">
-                <Loader2 size={20} className="text-th-2 animate-spin" />
+              <div className="flex justify-center mb-4">
+                <JinniLoader variant="ring" size={56} label="Verifying your email" />
               </div>
               <h2 className="text-base font-bold text-th mb-1">Verifying your email</h2>
               <p className="text-xs text-th-3">Just a moment…</p>
@@ -61,7 +62,7 @@ export default function VerifyEmailPage() {
               <p className="text-xs text-th-3 mb-6">{message}</p>
               <Link
                 to="/login"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300 transition-colors duration-150"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-th-accent-3 hover:text-th transition-colors duration-150"
               >
                 Sign in to your account <ArrowRight size={12} />
               </Link>

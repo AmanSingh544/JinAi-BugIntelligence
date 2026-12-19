@@ -224,7 +224,7 @@ export default function IntegrationsPage() {
                     setGenericConfig(makeEmptyGenericConfig());
                     setBodyJsonError('');
                   }}
-                  className="w-full bg-th-surface border border-th rounded-md text-sm text-th px-3 py-2 outline-none focus:border-indigo-500 transition-colors duration-150"
+                  className="w-full bg-th-surface border border-th rounded-md text-sm text-th px-3 py-2 outline-none focus:border-th-accent transition-colors duration-150"
                 >
                   <option value="">Select a provider...</option>
                   {schemas.map((s) => (
@@ -285,15 +285,15 @@ export default function IntegrationsPage() {
                   <div className={cn(
                     'w-8 h-8 rounded-md border flex items-center justify-center flex-shrink-0',
                     integration.is_active
-                      ? 'bg-indigo-500/10 border-indigo-500/30'
+                      ? 'bg-th-accent/10 border-th-accent/30'
                       : 'bg-th-surface-2 border-th'
                   )}>
-                    <Puzzle size={14} className={integration.is_active ? 'text-indigo-400' : 'text-th-3'} />
+                    <Puzzle size={14} className={integration.is_active ? 'text-th-accent-3' : 'text-th-3'} />
                   </div>
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-th">{schema?.name ?? integration.provider_id}</div>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <div className={cn('w-1.5 h-1.5 rounded-full', integration.is_active ? 'bg-green-400' : 'bg-zinc-600')} />
+                      <div className={cn('w-1.5 h-1.5 rounded-full', integration.is_active ? 'bg-green-400' : 'bg-th-3')} />
                       <span className="text-[11px] text-th-3">{integration.is_active ? 'Active' : 'Inactive'}</span>
                       {msg && (
                         <span className={cn('flex items-center gap-1 text-[11px] ml-2', msg.ok ? 'text-green-400' : 'text-red-400')}>
@@ -363,7 +363,7 @@ function ManagedProviderForm({
             <select
               value={config[field.name] ?? ''}
               onChange={(e) => onChange({ ...config, [field.name]: e.target.value })}
-              className="w-full bg-th-surface border border-th rounded-md text-sm text-th px-3 py-2 outline-none focus:border-indigo-500 transition-colors duration-150"
+              className="w-full bg-th-surface border border-th rounded-md text-sm text-th px-3 py-2 outline-none focus:border-th-accent transition-colors duration-150"
             >
               <option value="">Select...</option>
               {field.options?.map((opt: string) => (
@@ -450,7 +450,7 @@ function StyledSelect({ value, onChange, children }: { value: string; onChange: 
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full bg-th-surface border border-th rounded-md text-sm text-th px-3 py-2 outline-none focus:border-indigo-500 transition-colors duration-150"
+      className="w-full bg-th-surface border border-th rounded-md text-sm text-th px-3 py-2 outline-none focus:border-th-accent transition-colors duration-150"
     >
       {children}
     </select>
@@ -483,14 +483,14 @@ function KeyValueList({
             placeholder={keyPlaceholder}
             value={p.key}
             onChange={(e) => onUpdate(i, e.target.value, p.value)}
-            className="flex-1 bg-th-surface border border-th rounded-md text-xs text-th px-2.5 py-1.5 outline-none focus:border-indigo-500 font-mono transition-colors duration-150"
+            className="flex-1 bg-th-surface border border-th rounded-md text-xs text-th px-2.5 py-1.5 outline-none focus:border-th-accent font-mono transition-colors duration-150"
           />
           <input
             type="text"
             placeholder={valuePlaceholder}
             value={p.value}
             onChange={(e) => onUpdate(i, p.key, e.target.value)}
-            className="flex-[2] bg-th-surface border border-th rounded-md text-xs text-th px-2.5 py-1.5 outline-none focus:border-indigo-500 font-mono transition-colors duration-150"
+            className="flex-[2] bg-th-surface border border-th rounded-md text-xs text-th px-2.5 py-1.5 outline-none focus:border-th-accent font-mono transition-colors duration-150"
           />
           <button
             onClick={() => onRemove(i)}
@@ -502,7 +502,7 @@ function KeyValueList({
       ))}
       <button
         onClick={onAdd}
-        className="text-[11px] text-indigo-400 hover:text-indigo-300 transition-colors duration-150 flex items-center gap-1"
+        className="text-[11px] text-th-accent-3 hover:text-th transition-colors duration-150 flex items-center gap-1"
       >
         <Plus size={11} /> Add {field === 'authCookies' ? 'cookie' : field === 'headers' ? 'header' : 'variable'}
       </button>
@@ -701,7 +701,7 @@ function GenericProviderForm({
           value={state.bodyTemplateString}
           onChange={(e) => update({ bodyTemplateString: e.target.value })}
           rows={10}
-          className="w-full bg-th-surface border border-th rounded-md text-xs text-th font-mono px-3 py-2.5 outline-none focus:border-indigo-500 transition-colors duration-150 resize-y"
+          className="w-full bg-th-surface border border-th rounded-md text-xs text-th font-mono px-3 py-2.5 outline-none focus:border-th-accent transition-colors duration-150 resize-y"
         />
         {bodyJsonError && (
           <div className="flex items-center gap-1.5 text-red-400 text-[11px] mt-1">

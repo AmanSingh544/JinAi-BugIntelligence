@@ -8,29 +8,62 @@ interface Config {
   enabled: boolean;
 }
 
-const wrap: React.CSSProperties = { padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' };
-const header: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between' };
-const title: React.CSSProperties = { fontSize: '14px', fontWeight: 700, color: '#f8fafc', letterSpacing: '0.02em' };
-const label: React.CSSProperties = { fontSize: '11px', color: '#94a3b8', marginBottom: '4px' };
-const input: React.CSSProperties = {
-  width: '100%', padding: '7px 10px', fontSize: '12px',
-  background: '#1e2332', border: '1px solid #374151', borderRadius: '6px', color: '#e2e8f0', outline: 'none',
+// jinAi design system, dark theme (the default). Values mirror the dashboard's
+// --th-* tokens in dashboard/src/index.css.
+const T = {
+  bg: '#09090b',        // th-bg
+  surface2: '#18181b',  // th-surface-2 / th-input-bg
+  surface3: '#27272a',  // th-surface-3
+  border: '#27272a',    // th-border / th-input-border
+  text: '#fafafa',      // th-text
+  text2: '#a1a1aa',     // th-text-2
+  text3: '#71717a',     // th-text-3
+  inputText: '#f4f4f5', // th-input-text
+  accent: '#6366f1',    // th-accent
+  success: '#22c55e',   // th-success
+  wordmark: 'linear-gradient(90deg, #f472b6 0%, #c084fc 45%, #818cf8 100%)', // wordmark-pink → purple → indigo
+  wordmarkSlate: '#8892b0',
+  fontSans: '"Inter var", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  fontMono: '"JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, monospace',
+  fontWordmark: '"Segoe UI", "Helvetica Neue", Arial, sans-serif',
 };
-const footer: React.CSSProperties = { fontSize: '10px', color: '#4b5563', textAlign: 'center' };
-const saved: React.CSSProperties = { fontSize: '11px', color: '#34d399', textAlign: 'center' };
+
+const wrap: React.CSSProperties = { padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', fontFamily: T.fontSans };
+const header: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between' };
+const brand: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: '8px' };
+const wordmark: React.CSSProperties = {
+  fontFamily: T.fontWordmark, fontWeight: 800, fontSize: '18px', letterSpacing: '1px', lineHeight: 1.1,
+  background: T.wordmark, WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent',
+};
+const tagline: React.CSSProperties = {
+  fontFamily: T.fontWordmark, fontWeight: 800, fontSize: '7px', letterSpacing: '0.6px', color: T.wordmarkSlate,
+};
+const label: React.CSSProperties = { fontSize: '12px', color: T.text2, marginBottom: '4px' };
+const input: React.CSSProperties = {
+  width: '100%', padding: '7px 10px', fontSize: '12px', fontFamily: T.fontMono,
+  background: T.surface2, border: `1px solid ${T.border}`, borderRadius: '6px', color: T.inputText, outline: 'none',
+};
+const footer: React.CSSProperties = { fontSize: '11px', color: T.text3, textAlign: 'center' };
+const saved: React.CSSProperties = { fontSize: '12px', color: T.success, textAlign: 'center' };
 
 function badge(on: boolean): React.CSSProperties {
   return {
-    fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '999px',
-    background: on ? '#16a34a' : '#374151', color: on ? '#dcfce7' : '#9ca3af',
+    fontSize: '10px', fontWeight: 600, letterSpacing: '0.025em', textTransform: 'uppercase',
+    padding: '2px 8px', borderRadius: '999px',
+    background: on ? 'rgba(34,197,94,0.10)' : T.surface3,
+    border: `1px solid ${on ? 'rgba(34,197,94,0.25)' : T.border}`,
+    color: on ? T.success : T.text2,
   };
 }
 
 function toggle(on: boolean): React.CSSProperties {
   return {
-    width: '100%', padding: '8px', fontSize: '13px', fontWeight: 600,
-    border: 'none', borderRadius: '6px', cursor: 'pointer',
-    background: on ? '#1d4ed8' : '#16a34a', color: '#fff', transition: 'background 0.15s',
+    width: '100%', padding: '8px', fontSize: '13px', fontWeight: 600, fontFamily: T.fontSans,
+    borderRadius: '6px', cursor: 'pointer', transition: 'background 0.15s',
+    // Start = primary action (th-accent); Pause = secondary (surface).
+    background: on ? T.surface2 : T.accent,
+    border: `1px solid ${on ? T.border : T.accent}`,
+    color: on ? T.text : '#fff',
   };
 }
 
@@ -79,7 +112,13 @@ export default function App() {
   return (
     <div style={wrap}>
       <div style={header}>
-        <span style={title}>Bug Intelligence</span>
+        <div style={brand}>
+          <img src="/icons/jinai-icon.svg" alt="" width={28} height={28} />
+          <div>
+            <div style={wordmark}>jinAi</div>
+            <div style={tagline}>BUG INTELLIGENCE</div>
+          </div>
+        </div>
         <span style={badge(config.enabled)}>{config.enabled ? 'Active' : 'Paused'}</span>
       </div>
 

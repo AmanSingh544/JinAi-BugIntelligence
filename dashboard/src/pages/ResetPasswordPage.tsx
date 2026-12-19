@@ -51,7 +51,7 @@ export default function ResetPasswordPage() {
           <JinniLogo size={32} variant="full" />
         </div>
 
-        <div className="bg-th-surface border border-th rounded-xl p-8">
+        <div className="bg-th-surface border border-th rounded-lg p-8">
           <AnimatePresence mode="wait">
             {done ? (
               <motion.div
@@ -65,7 +65,7 @@ export default function ResetPasswordPage() {
                 </div>
                 <h2 className="text-base font-bold text-th mb-1">Password updated</h2>
                 <p className="text-sm text-th-3 mb-6">Redirecting you to sign in…</p>
-                <Link to="/login" className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors duration-150">
+                <Link to="/login" className="text-xs text-th-accent-3 hover:text-th transition-colors duration-150">
                   Sign in now →
                 </Link>
               </motion.div>

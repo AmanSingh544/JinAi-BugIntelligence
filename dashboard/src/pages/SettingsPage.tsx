@@ -317,7 +317,7 @@ export default function SettingsPage() {
                   {channels.map((ch) => (
                     <div key={ch.id} className="flex items-center justify-between gap-3 bg-th-surface border border-th rounded-lg px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <div className={cn('w-2 h-2 rounded-full', ch.is_active ? 'bg-green-400' : 'bg-zinc-600')} />
+                        <div className={cn('w-2 h-2 rounded-full', ch.is_active ? 'bg-green-400' : 'bg-th-3')} />
                         <div>
                           <div className="text-xs font-medium text-th">{ch.name}</div>
                           <div className="text-[10px] text-th-3 capitalize">{ch.provider_id}</div>
@@ -468,7 +468,7 @@ export default function SettingsPage() {
                           value={repoForm.fix_confidence_min ?? 0.75}
                           onChange={(e) => setRepoForm((p) => ({ ...p, fix_confidence_min: parseFloat(e.target.value) }))}
                           disabled={!canEdit}
-                          className="w-full h-8 bg-th-surface-2 border border-th rounded-md px-2 text-xs text-th-2 focus:outline-none focus:border-indigo-500 disabled:opacity-40"
+                          className="w-full h-8 bg-th-surface-2 border border-th rounded-md px-2 text-xs text-th-2 focus:outline-none focus:border-th-accent disabled:opacity-40"
                         />
                       </div>
                       <div>
@@ -508,7 +508,7 @@ export default function SettingsPage() {
                         <a
                           href={`https://github.com/apps/${import.meta.env.VITE_GITHUB_APP_NAME ?? ''}/installations/new`}
                           target="_blank" rel="noreferrer"
-                          className="text-indigo-400 hover:text-indigo-300 inline-flex items-center gap-1 text-xs"
+                          className="text-th-accent-3 hover:text-th inline-flex items-center gap-1 text-xs"
                         >
                           Install GitHub App first to get an installation ID <ExternalLink size={10} />
                         </a>
@@ -638,7 +638,7 @@ export default function SettingsPage() {
                                 value={s.value}
                                 onChange={(e) => void updateEnv(env.id, { [s.key]: parseFloat(e.target.value) })}
                                 disabled={saving[env.id] || !canEdit}
-                                className="w-full h-7 bg-th-surface-2 border border-th rounded-md px-2 text-xs text-th-2 focus:outline-none focus:border-indigo-500 disabled:opacity-40"
+                                className="w-full h-7 bg-th-surface-2 border border-th rounded-md px-2 text-xs text-th-2 focus:outline-none focus:border-th-accent disabled:opacity-40"
                               />
                             </div>
                           ))}
@@ -666,7 +666,7 @@ function ToggleRow({ label, description, checked, onChange, disabled }: {
         onClick={() => !disabled && onChange(!checked)}
         className={cn(
           'relative w-8 h-4 rounded-full transition-colors duration-200 flex-shrink-0 mt-0.5',
-          checked ? 'bg-indigo-500' : 'bg-zinc-700'
+          checked ? 'bg-th-accent' : 'bg-th-3'
         )}
       >
         <div className={cn(
