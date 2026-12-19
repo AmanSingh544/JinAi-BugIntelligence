@@ -1,24 +1,21 @@
 /**
- * jinAi logo (design system: JinniLogo + Logos asset group).
+ * jinAi logo: lamp, genie and the "jinAi / BUG INTELLIGENCE" lockup.
  *
- * - `full`   – the in-app text wordmark "jinAi" over "BUG INTELLIGENCE",
- *              coloured with the wordmark-* brand tokens. Default.
- * - `icon`   – the lamp-and-smoke mark (`/brand/jinai-icon.svg`) for small sizes,
- *              e.g. the collapsed sidebar.
- * - `lockup` – the full genie logo image (`/brand/jinai-logo.webp`). Designed for
- *              dark surfaces; `size` is its width.
+ * One logo everywhere: `full` (default) renders the lockup image
+ * (`/brand/jinai-logo.webp`); `size` is its height in px.
+ * `icon` is the lamp-and-smoke mark (`/brand/jinai-icon.svg`), kept for
+ * favicon-sized spots only; `size` is its width and height.
  */
 interface JinniLogoProps {
   size?: number;
-  variant?: 'full' | 'icon' | 'lockup';
+  variant?: 'full' | 'icon';
   className?: string;
 }
 
-const WORDMARK_FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
+/** Width / height of the lockup image. */
+const LOCKUP_RATIO = 642 / 720;
 
-export function JinniLogo({ size = 40, variant = 'full', className = '' }: JinniLogoProps) {
-  const scale = size / 40;
-
+export function JinniLogo({ size = 96, variant = 'full', className = '' }: JinniLogoProps) {
   if (variant === 'icon') {
     return (
       <img
@@ -32,61 +29,15 @@ export function JinniLogo({ size = 40, variant = 'full', className = '' }: Jinni
     );
   }
 
-  if (variant === 'lockup') {
-    return (
-      <img
-        src="/brand/jinai-logo.webp"
-        alt="jinAi Bug Intelligence"
-        width={size}
-        className={className}
-        style={{ display: 'block', height: 'auto' }}
-      />
-    );
-  }
-
   return (
-    <div
+    <img
+      src="/brand/jinai-logo.webp"
+      alt="jinAi Bug Intelligence"
+      width={Math.round(size * LOCKUP_RATIO)}
+      height={size}
       className={className}
-      role="img"
-      aria-label="jinAi Bug Intelligence"
-      style={{ display: 'flex', alignItems: 'center', height: size * 1.8 }}
-    >
-      <div style={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        marginLeft: 6 * scale,
-        position: 'relative',
-      }}>
-        <span style={{
-          fontFamily: WORDMARK_FONT,
-          fontWeight: 800,
-          fontSize: 35 * scale,
-          letterSpacing: 2 * scale,
-          lineHeight: 1.2,
-          background: 'linear-gradient(90deg, var(--wordmark-pink) 0%, var(--wordmark-purple) 45%, var(--wordmark-indigo) 100%)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-          backgroundClip: 'text',
-          whiteSpace: 'nowrap',
-        }}>
-          jinAi
-        </span>
-        <span style={{
-          fontFamily: WORDMARK_FONT,
-          fontWeight: 800,
-          fontSize: 8 * scale,
-          letterSpacing: 1 * scale,
-          color: 'var(--wordmark-slate)',
-          whiteSpace: 'nowrap',
-          position: 'absolute',
-          left: 10 * scale,
-          bottom: -5.5 * scale,
-        }}>
-          BUG INTELLIGENCE
-        </span>
-      </div>
-    </div>
+      style={{ display: 'block', objectFit: 'contain' }}
+    />
   );
 }
 

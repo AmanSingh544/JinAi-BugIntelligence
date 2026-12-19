@@ -67,7 +67,7 @@ export default function LoginPage() {
 
       {/* ── Top bar ── */}
       <div className="relative z-10 flex items-center justify-between px-10 py-3 flex-shrink-0">
-        <JinniLogo size={28} variant="full" />
+        <JinniLogo size={80} />
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -101,9 +101,9 @@ export default function LoginPage() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.45, ease: 'easeOut' }}
           >
-            {/* Genie — faint background anchored to the right edge */}
+            {/* jinAi logo artwork, faint background anchored to the right edge */}
             <img
-              src="/brand/jinai-genie.webp"
+              src="/brand/jinai-login-background.webp"
               alt=""
               aria-hidden
               className="absolute -right-10 top-1/2 -translate-y-1/2 w-72 pointer-events-none select-none"
@@ -194,7 +194,7 @@ export default function LoginPage() {
           >
             {/* Mobile logo */}
             {/* <div className="mb-8 lg:hidden">
-              <JinniLogo size={28} variant="full" />
+              <JinniLogo size={80} />
             </div> */}
 
             <AnimatePresence mode="wait">

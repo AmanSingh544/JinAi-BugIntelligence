@@ -48,7 +48,7 @@ export default function ResetPasswordPage() {
       >
         {/* Logo */}
         <div className="flex justify-center mb-8">
-          <JinniLogo size={32} variant="full" />
+          <JinniLogo size={128} />
         </div>
 
         <div className="bg-th-surface border border-th rounded-lg p-8">

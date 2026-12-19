@@ -16,6 +16,7 @@ import { ThemeProvider, useTheme } from './hooks/useTheme';
 import { api } from './api';
 import { cn } from './lib/utils';
 import { JinniLogo } from './components/JinniLogo';
+import { JinniLoader } from './components/JinniLoader';
 import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
@@ -38,7 +39,17 @@ import VerifyEmailBanner from './components/VerifyEmailBanner';
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const token = localStorage.getItem('token');
-  return token ? <>{children}</> : <Navigate to="/login" replace />;
+  const { loading } = useAuth();
+  if (!token) return <Navigate to="/login" replace />;
+  if (loading) {
+    // Full-page load: the genie rising from the lamp (design system JinniLoader `rise`).
+    return (
+      <div className="min-h-screen bg-th-bg flex items-center justify-center">
+        <JinniLoader variant="rise" size={180} label="Loading jinAi" />
+      </div>
+    );
+  }
+  return <>{children}</>;
 }
 
 function OAuthTokenHandler() {
@@ -271,7 +282,7 @@ function ProjectLayout({ children }: { children: React.ReactNode }) {
 
         {/* Logo */}
         <div className={cn(
-          'flex items-center h-[56px] border-b border-th-sub flex-shrink-0',
+          'flex items-center h-[96px] border-b border-th-sub flex-shrink-0',
           collapsed ? 'justify-center' : 'px-3'
         )}>
           <AnimatePresence mode="wait">
@@ -284,7 +295,7 @@ function ProjectLayout({ children }: { children: React.ReactNode }) {
                 transition={{ duration: 0.15 }}
                 className="flex-1 min-w-0"
               >
-                <JinniLogo size={28} variant="full" />
+                <JinniLogo size={80} />
               </motion.div>
             ) : (
               <motion.div
@@ -293,10 +304,9 @@ function ProjectLayout({ children }: { children: React.ReactNode }) {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
-                className="overflow-hidden flex items-center justify-center"
-                style={{ width: 32, height: 32 }}
+                className="flex items-center justify-center"
               >
-                <JinniLogo size={28} variant="icon" />
+                <JinniLogo size={48} />
               </motion.div>
             )}
           </AnimatePresence>

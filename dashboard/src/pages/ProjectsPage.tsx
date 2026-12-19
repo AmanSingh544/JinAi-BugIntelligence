@@ -66,8 +66,8 @@ export default function ProjectsPage() {
     <div className="min-h-screen bg-th-bg">
       {/* Top bar */}
       <header className="border-b border-th bg-th-sidebar">
-        <div className="max-w-100% mx-auto px-6 h-14 flex items-center justify-between">
-          <JinniLogo size={28} variant="full" />
+        <div className="max-w-100% mx-auto px-6 h-20 flex items-center justify-between">
+          <JinniLogo size={64} />
           <div className="flex items-center gap-2">
             <button
               onClick={toggleTheme}

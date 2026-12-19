@@ -36,7 +36,7 @@ export default function ForgotPasswordPage() {
         transition={{ duration: 0.3 }}
       >
         <div className="mb-10">
-          <JinniLogo size={32} variant="full" />
+          <JinniLogo size={128} />
         </div>
 
         <AnimatePresence mode="wait">

@@ -44,7 +44,7 @@ export default function OnboardingPage() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="mb-10">
-          <JinniLogo size={32} variant="full" />
+          <JinniLogo size={128} />
         </div>
 
         <AnimatePresence mode="wait">
