@@ -225,6 +225,45 @@ The API key is the real security boundary. `allowed_origins` is a soft DX filter
 
 API key format: `bi_live_{64 hex chars}` (256 bits of entropy). Only the SHA-256 hash is stored in the database. The raw key is shown once at creation.
 
+Failed sign-ins are rate limited in Redis over a 15-minute window: 5 failures on one account lock that account's logins (HTTP 429, even with the right password) until the window ends, and 20 failures from one IP across any accounts block that IP. A successful login clears the account's counter.
+
+### Platform administrators
+
+Project roles (owner, admin, member) only cover a customer's own projects. A few backend operations act on **every tenant at once**, so they are limited to *platform administrators* — the people who run this jinAi deployment:
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/v1/system/retention/cleanup` | Runs the data-retention job for all projects right now |
+| `GET /api/v1/system/metrics` | Platform-wide pipeline latency and queue depths |
+
+Platform administrators are configured with the backend environment variable `PLATFORM_ADMIN_EMAILS`, a comma-separated list of email addresses:
+
+```env
+PLATFORM_ADMIN_EMAILS="aman@yourcompany.com,ops@yourcompany.com"
+```
+
+A request to those endpoints is allowed only when **both** are true:
+
+1. The signed-in user's email is in the list (case-insensitive).
+2. That user has **verified** their email, so nobody can claim an admin address by registering it first.
+
+Everyone else gets `403 Platform administrator access required`.
+
+- **Unset or empty** → nobody can call these endpoints. The scheduled retention job still runs on its own; only the manual trigger is closed.
+- **Email not signed up yet** → harmless. It takes effect once that person signs up and verifies their email.
+- **Projects don't matter** → an admin needs no project or tenant membership.
+- **Changing the list** → edit the variable and restart the backend. No rebuild is needed.
+
+Where to set it:
+
+| Setup | Where |
+|---|---|
+| Local dev (`npm run start:dev`) | `backend/.env` |
+| Production (`docker-compose.prod.yml`) | `.env.production` (loaded whole into the backend container) |
+| `docker-compose.yml` backend service | Shell env or a root `.env` file; the compose file passes `PLATFORM_ADMIN_EMAILS` through |
+
+Not admin-only: `GET /api/v1/system/health` is open to any signed-in user but only reports integrations, notification channels and failed deliveries for projects that user belongs to (or one project with `?projectId=`, which needs membership). The dashboard's **Health** page uses this.
+
 ---
 
 ## Adding a New Integration
@@ -292,7 +331,7 @@ Each error gets a 1536-dim embedding. The clustering worker finds the nearest ex
 
 ### Unique Users
 
-"Unique users affected" is defined as `COUNT(DISTINCT session_id)` for a cluster within a time window — no PII required, measurable from existing data.
+"Unique users affected" is defined as `COUNT(DISTINCT session_id)` for a cluster within a time window — no PII required. Because duplicates of an error only bump `Error.occurrence_count`, every session that hits an error is recorded in the `ErrorSession` table (`error_id`, `session_id`, first/last seen), and the count is taken from there.
 
 ---
 
@@ -333,6 +372,7 @@ Example rule (create via DB or future Rules API):
 | `JWT_SECRET` | ✅ | Secret for signing dashboard JWTs |
 | `ANTHROPIC_API_KEY` | ✅ | Anthropic API key for Claude Haiku |
 | `PORT` | ❌ | Backend port (default: 4000) |
+| `PLATFORM_ADMIN_EMAILS` | ❌ | Comma-separated verified emails allowed to use cross-tenant admin endpoints. See [Platform administrators](#platform-administrators) |
 
 ---
 

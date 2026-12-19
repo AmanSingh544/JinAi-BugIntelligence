@@ -52,6 +52,9 @@ Minimum edits:
 - `DOMAIN` — your DuckDNS name
 - `JWT_SECRET` — `openssl rand -hex 32`
 - `AI_API_KEY` — your Groq key
+- `PLATFORM_ADMIN_EMAILS` — your own email (and any other operators), so you
+  can trigger retention cleanup and read platform metrics. Sign up with that
+  email and verify it after deploying. See README → Platform administrators.
 - **Plan A**: uncomment `COMPOSE_PROFILES=with-db`, set `POSTGRES_PASSWORD`
   (`openssl rand -hex 16`)
 - **Plan B**: comment the local-DB lines; set Neon's `DATABASE_URL`

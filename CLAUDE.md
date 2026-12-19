@@ -78,6 +78,8 @@ Queue payloads are lightweight (IDs + fingerprint only); workers fetch full cont
 - **Dashboard users**: JWT Bearer tokens (15m access; no refresh flow — dashboard redirects to login on 401; logout revokes via Redis `jti` blacklist)
 - **Extension**: `X-API-Key` header. Raw key shown once; SHA-256 hash stored in DB. Format: `bi_live_{64 hex chars}`
 - Guards: `JwtAuthGuard`, `ApiKeyGuard` in `backend/src/shared/guards/`
+- **Platform admins**: cross-tenant endpoints (`POST /system/retention/cleanup`, `GET /system/metrics`) require a verified user whose email is in `PLATFORM_ADMIN_EMAILS`; see README → Platform administrators
+- **Login rate limit**: 5 failed logins per account or 20 per IP in 15 minutes → 429 (`AuthRateLimitService`)
 
 ### Integration Provider Pattern
 
@@ -94,7 +96,7 @@ The AI module (`backend/src/modules/ai-analysis/`) supports a fallback model cha
 
 - **Error dedup**: `UNIQUE (fingerprint, project_id, dedup_bucket)` — prevents duplicates without distributed locks
 - **Vector embeddings**: `vector(1536)` columns on `ErrorCluster` for pgvector cosine similarity
-- **Unique users**: counted as `COUNT(DISTINCT session_id)` — no PII stored
+- **Unique users**: counted as `COUNT(DISTINCT session_id)` over the `ErrorSession` table (one row per error × session, since deduped occurrences reuse the first `Error` row) — no PII stored
 
 ## Backend `.env` Reference
 
@@ -111,6 +113,7 @@ AI_API_KEY="sk-..."
 # AI_BASE_URL="https://openrouter.ai/api/v1"
 AI_MODELS="claude-haiku-4-5-20251001"
 MERIDIAN_BASE_URL="http://localhost:3000"
+PLATFORM_ADMIN_EMAILS=""   # verified emails allowed to use cross-tenant /system admin endpoints
 ```
 
 Copy `backend/.env.example` as the starting point.
@@ -119,7 +122,7 @@ Copy `backend/.env.example` as the starting point.
 
 - **ESLint**: flat config (`eslint.config.mjs`); TypeScript type-checking enabled; `no-explicit-any` is off, `no-floating-promises` is warn
 - **Prettier**: `.prettierrc` with `endOfLine: auto`
-- **Swagger**: auto-generated at `GET /api/docs` from NestJS decorators — keep DTOs annotated
+- **Swagger**: auto-generated at `GET /api/v1/docs` from NestJS decorators — keep DTOs annotated
 
 ## Phase Status
 
