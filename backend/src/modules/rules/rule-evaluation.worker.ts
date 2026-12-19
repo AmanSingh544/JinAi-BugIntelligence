@@ -174,10 +174,11 @@ export class RuleEvaluationWorker implements OnModuleInit, OnModuleDestroy {
   private async getUniqueUsers(clusterId: string): Promise<number> {
     const since = new Date(Date.now() - TIME_WINDOW_MINUTES * 60 * 1000);
     const result = await this.prisma.$queryRaw<{ count: bigint }[]>`
-      SELECT COUNT(DISTINCT session_id) AS count
-      FROM "Error"
-      WHERE cluster_id = ${clusterId}::uuid
-        AND created_at >= ${since}
+      SELECT COUNT(DISTINCT es.session_id) AS count
+      FROM "ErrorSession" es
+      JOIN "Error" e ON e.id = es.error_id
+      WHERE e.cluster_id = ${clusterId}::uuid
+        AND es.last_seen_at >= ${since}
     `;
     return Number(result[0]?.count ?? 0);
   }

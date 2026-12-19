@@ -41,10 +41,11 @@ export class ClustersController {
     const result = await Promise.all(
       clusters.map(async (c) => {
         const uniqueSessions = await this.prisma.$queryRaw<{ count: bigint }[]>`
-          SELECT COUNT(DISTINCT session_id) as count
-          FROM "Error"
-          WHERE cluster_id = ${c.id}::uuid
-            AND created_at >= ${since}
+          SELECT COUNT(DISTINCT es.session_id) as count
+          FROM "ErrorSession" es
+          JOIN "Error" e ON e.id = es.error_id
+          WHERE e.cluster_id = ${c.id}::uuid
+            AND es.last_seen_at >= ${since}
         `;
         return {
           id: c.id,

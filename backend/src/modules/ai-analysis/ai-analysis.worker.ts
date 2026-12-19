@@ -450,10 +450,14 @@ export class AiAnalysisWorker implements OnModuleInit, OnModuleDestroy {
 
     if (existing?.cluster_id) {
       this.metrics.clusterAssignmentsTotal.inc({ result: 'existing' });
-      await this.prisma.errorCluster.update({
-        where: { id: existing.cluster_id },
-        data: { occurrence_count: { increment: 1 }, last_seen_at: new Date() },
-      });
+      // Count every occurrence deduplicated into this error before it had a
+      // cluster, not just the first one.
+      await this.prisma.$executeRaw`
+        UPDATE "ErrorCluster"
+        SET occurrence_count = occurrence_count + (SELECT occurrence_count FROM "Error" WHERE id = ${errorId}::uuid),
+            last_seen_at = NOW()
+        WHERE id = ${existing.cluster_id}::uuid
+      `;
       // Link immediately — waiting until after the LLM succeeds strands the
       // cluster on every failure path
       await this.prisma.error.update({
@@ -466,7 +470,8 @@ export class AiAnalysisWorker implements OnModuleInit, OnModuleDestroy {
     this.metrics.clusterAssignmentsTotal.inc({ result: 'new' });
     const result = await this.prisma.$queryRaw<{ id: string }[]>`
       INSERT INTO "ErrorCluster" (id, project_id, occurrence_count, last_seen_at, created_at)
-      VALUES (gen_random_uuid(), ${projectId}::uuid, 1, NOW(), NOW())
+      SELECT gen_random_uuid(), ${projectId}::uuid, occurrence_count, NOW(), NOW()
+      FROM "Error" WHERE id = ${errorId}::uuid
       RETURNING id
     `;
     const clusterId = result[0]?.id ?? null;

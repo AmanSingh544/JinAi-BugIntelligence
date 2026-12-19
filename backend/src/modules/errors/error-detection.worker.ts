@@ -167,14 +167,17 @@ export class ErrorDetectionWorker implements OnModuleInit, OnModuleDestroy {
           // so cluster.occurrences rules and dashboards reflect real volume.
           this.metrics.fingerprintEventsTotal.inc({ result: 'deduped' });
           const dup = await this.prisma.$queryRaw<
-            { cluster_id: string | null }[]
+            { id: string; cluster_id: string | null }[]
           >`
           UPDATE "Error" SET occurrence_count = occurrence_count + 1
           WHERE fingerprint = ${fingerprint}
             AND project_id = ${projectId}::uuid
             AND dedup_bucket = ${dedupBucket}
-          RETURNING cluster_id
+          RETURNING id, cluster_id
         `;
+          if (dup[0]) {
+            await this.recordErrorSession(dup[0].id, sessionId);
+          }
           const dupClusterId = dup[0]?.cluster_id;
           if (dupClusterId) {
             await this.prisma.errorCluster.update({
@@ -195,6 +198,7 @@ export class ErrorDetectionWorker implements OnModuleInit, OnModuleDestroy {
         this.metrics.fingerprintEventsTotal.inc({ result: 'new' });
 
         const errorId = created[0].id;
+        await this.recordErrorSession(errorId, sessionId);
 
         // Queue for AI analysis — only IDs + fingerprint, not the full payload
         await this.aiQueue.add({
@@ -218,5 +222,17 @@ export class ErrorDetectionWorker implements OnModuleInit, OnModuleDestroy {
         throw err;
       }
     });
+  }
+
+  /**
+   * Remembers that this session hit this error. Deduplicated occurrences don't
+   * create Error rows, so unique-session counts are taken from ErrorSession.
+   */
+  private async recordErrorSession(errorId: string, sessionId: string): Promise<void> {
+    await this.prisma.$executeRaw`
+      INSERT INTO "ErrorSession" (error_id, session_id, first_seen_at, last_seen_at)
+      VALUES (${errorId}::uuid, ${sessionId}::uuid, NOW(), NOW())
+      ON CONFLICT (error_id, session_id) DO UPDATE SET last_seen_at = NOW()
+    `;
   }
 }

@@ -188,9 +188,25 @@ model Error {
   release  Release?      @relation(fields: [release_id], references: [id], onDelete: SetNull)
   cluster  ErrorCluster? @relation(fields: [cluster_id], references: [id])
   bug      Bug?
+  sessions ErrorSession[]
 
   @@unique([fingerprint, project_id, dedup_bucket])
   @@index([project_id, fingerprint])
+}
+
+/// One row per (error, session) that hit it. Deduplicated occurrences only bump
+/// Error.occurrence_count, so this is what unique-session counts are based on.
+/// session_id has no FK on purpose: the count must survive session retention.
+model ErrorSession {
+  error_id      String   @db.Uuid
+  session_id    String   @db.Uuid
+  first_seen_at DateTime @default(now()) @db.Timestamptz
+  last_seen_at  DateTime @default(now()) @db.Timestamptz
+
+  error Error @relation(fields: [error_id], references: [id], onDelete: Cascade)
+
+  @@id([error_id, session_id])
+  @@index([last_seen_at])
 }
 
 model ErrorCluster {
