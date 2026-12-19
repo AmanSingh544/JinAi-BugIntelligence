@@ -2,6 +2,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './shared/prisma/prisma.module';
 import { RedisModule } from './shared/redis/redis.module';
+import { PlatformModule } from './modules/platform/platform.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ProjectsModule } from './modules/projects/projects.module';
 import { IngestModule } from './modules/ingest/ingest.module';
@@ -35,6 +36,7 @@ import { WebhooksModule } from './modules/webhooks/webhooks.module';
     PrismaModule,
     RedisModule,
     AuthModule,
+    PlatformModule,
     ProjectsModule,
     IngestModule,
     SessionsModule,

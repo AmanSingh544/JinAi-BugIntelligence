@@ -67,6 +67,10 @@ model User {
   reset_token_expires_at DateTime? @db.Timestamptz
   oauth_provider String?
   oauth_id       String?
+  /// Platform operator: may use cross-tenant endpoints and manage other
+  /// platform admins. Separate from tenant/project roles.
+  is_platform_admin     Boolean   @default(false)
+  platform_admin_since  DateTime? @db.Timestamptz
   created_at    DateTime  @default(now()) @db.Timestamptz
 
   @@unique([oauth_provider, oauth_id])
@@ -75,6 +79,20 @@ model User {
   assigned_bugs Bug[]
   members       TenantMember[]
   audit_logs    AuditLog[]
+}
+
+/// Audit trail for platform-admin changes. Not tenant-scoped, so it lives
+/// apart from AuditLog. No foreign keys, so entries survive user deletion.
+model PlatformAuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  actor_id       String?  @db.Uuid
+  actor_email    String?
+  action         String
+  target_user_id String?  @db.Uuid
+  target_email   String?
+  created_at     DateTime @default(now()) @db.Timestamptz
+
+  @@index([created_at(sort: Desc)])
 }
 
 model Project {

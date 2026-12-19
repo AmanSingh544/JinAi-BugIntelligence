@@ -10,7 +10,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { JwtAuthGuard } from '../../shared/guards/jwt-auth.guard';
 import { PrismaService } from '../../shared/prisma/prisma.service';
@@ -27,6 +26,7 @@ import { PipelineTrackerService } from './pipeline-tracker.service';
 import { ErrorDetectionQueue } from '../errors/error-detection.queue';
 import { QueueMetricsService } from './queue-metrics.service';
 import { DispatchQueue } from '../integrations/dispatch.queue';
+import { PlatformAdminGuard } from '../platform/platform-admin.guard';
 
 @ApiTags('system')
 @ApiBearerAuth()
@@ -41,27 +41,7 @@ export class SystemController {
     private readonly errorDetectionQueue: ErrorDetectionQueue,
     private readonly queueMetrics: QueueMetricsService,
     private readonly authz: AuthorizationService,
-    private readonly config: ConfigService,
   ) {}
-
-  /**
-   * Platform operators are listed in PLATFORM_ADMIN_EMAILS (comma-separated).
-   * Operations that act on, or report across, every tenant are limited to them.
-   */
-  private async assertPlatformAdmin(userId: string, email: string | undefined) {
-    const admins = (this.config.get<string>('PLATFORM_ADMIN_EMAILS') ?? '')
-      .split(',')
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean);
-    if (!email || !admins.includes(email.toLowerCase())) {
-      throw new ForbiddenException('Platform administrator access required');
-    }
-    // The address must be proven, so nobody can claim an admin email by registering it first.
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email_verified: true } });
-    if (!user?.email_verified) {
-      throw new ForbiddenException('Platform administrator access required');
-    }
-  }
 
   /** Projects whose health the user may see: one project, or every project in their tenants. */
   private async visibleProjectIds(userId: string, projectId?: string): Promise<string[]> {
@@ -167,9 +147,10 @@ export class SystemController {
     };
   }
 
+  // Runs retention for every tenant: platform admins only.
   @Post('retention/cleanup')
-  async triggerRetentionCleanup(@CurrentUser('sub') userId: string, @CurrentUser('email') email: string) {
-    await this.assertPlatformAdmin(userId, email);
+  @UseGuards(PlatformAdminGuard)
+  async triggerRetentionCleanup() {
     await this.retentionService.runCleanup();
     return { triggered: true };
   }
@@ -257,9 +238,10 @@ export class SystemController {
     return status;
   }
 
+  // Platform-wide pipeline stats: platform admins only.
   @Get('metrics')
-  async getMetrics(@CurrentUser('sub') userId: string, @CurrentUser('email') email: string) {
-    await this.assertPlatformAdmin(userId, email);
+  @UseGuards(PlatformAdminGuard)
+  async getMetrics() {
     const stages = ['detection', 'ai_analysis', 'rule_evaluation', 'dispatch'] as const;
     const latency: Record<string, { count: number; avgMs: number; p95Ms: number }> = {};
 

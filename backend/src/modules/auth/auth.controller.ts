@@ -16,6 +16,7 @@ import type { Request, Response } from 'express';
 import { AuthGuard } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { AuthRateLimitService } from '../../shared/rate-limit/auth-rate-limit.service';
+import { PlatformAdminService } from '../platform/platform-admin.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
@@ -42,6 +43,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly prisma: PrismaService,
     private readonly rateLimit: AuthRateLimitService,
+    private readonly platformAdmins: PlatformAdminService,
   ) {}
 
   @Post('register')
@@ -89,7 +91,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   async me(@CurrentUser() user: { sub: string; email: string }) {
-    const [memberships, userRecord] = await Promise.all([
+    const [memberships, userRecord, isPlatformAdmin] = await Promise.all([
       this.prisma.tenantMember.findMany({
         where: { user_id: user.sub },
         select: {
@@ -102,11 +104,13 @@ export class AuthController {
         where: { id: user.sub },
         select: { email_verified: true },
       }),
+      this.platformAdmins.isPlatformAdmin(user.sub),
     ]);
     return {
       id: user.sub,
       email: user.email,
       emailVerified: userRecord?.email_verified ?? false,
+      isPlatformAdmin,
       memberships: memberships.map((m) => ({
         tenantId: m.tenant_id,
         role: m.role,
