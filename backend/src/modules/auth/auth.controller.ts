@@ -9,6 +9,7 @@ import {
   HttpCode,
   HttpStatus,
   Headers,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
@@ -23,6 +24,16 @@ import { VerifyEmailDto } from './dto/verify-email.dto';
 import { JwtAuthGuard } from '../../shared/guards/jwt-auth.guard';
 import { CurrentUser } from '../../shared/decorators/current-user.decorator';
 import { PrismaService } from '../../shared/prisma/prisma.service';
+
+/** Same client-IP rule the forgot-password limiter has always used. */
+function clientIp(req: Request): string {
+  return (
+    req.headers['x-forwarded-for']?.toString().split(',')[0].trim() ??
+    req.ip ??
+    req.socket?.remoteAddress ??
+    'unknown'
+  );
+}
 
 @ApiTags('auth')
 @Controller('auth')
@@ -39,8 +50,19 @@ export class AuthController {
   }
 
   @Post('login')
-  login(@Body() dto: LoginDto) {
-    return this.auth.login(dto);
+  async login(@Body() dto: LoginDto, @Req() req: Request) {
+    const ip = clientIp(req);
+    await this.rateLimit.assertLoginAllowed(dto.email, ip);
+    try {
+      const result = await this.auth.login(dto);
+      await this.rateLimit.clearLoginFailures(dto.email);
+      return result;
+    } catch (err) {
+      if (err instanceof UnauthorizedException) {
+        await this.rateLimit.recordLoginFailure(dto.email, ip);
+      }
+      throw err;
+    }
   }
 
   @Post('logout')
@@ -96,12 +118,7 @@ export class AuthController {
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   async forgotPassword(@Body() dto: ForgotPasswordDto, @Req() req: Request) {
-    const ip =
-      req.headers['x-forwarded-for']?.toString().split(',')[0].trim() ??
-      req.ip ??
-      req.socket?.remoteAddress ??
-      'unknown';
-    await this.rateLimit.checkForgotPassword(dto.email, ip);
+    await this.rateLimit.checkForgotPassword(dto.email, clientIp(req));
     return this.auth.forgotPassword(dto.email);
   }
 
