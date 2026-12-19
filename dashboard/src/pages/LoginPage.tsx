@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff, AlertCircle, ArrowRight, Sun, Moon } from 'lucide-react';
-import { api } from '../api';
+import { api, apiErrorMessage } from '../api';
 import { JinniLogo } from '../components/JinniLogo';
 import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../hooks/useAuth';
@@ -32,7 +32,12 @@ export default function LoginPage() {
       await refresh();
       nav(res.needsOnboarding ? '/onboarding' : '/');
     } catch (err) {
-      setError((err as Error).message);
+      const status = Number(/^(\d{3}):/.exec((err as Error).message)?.[1]);
+      setError(
+        mode === 'login' && status === 401
+          ? 'Incorrect email or password.'
+          : apiErrorMessage(err),
+      );
     } finally {
       setLoading(false);
     }

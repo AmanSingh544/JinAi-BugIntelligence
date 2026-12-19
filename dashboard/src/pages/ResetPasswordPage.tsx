@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, AlertCircle, ArrowLeft, Lock } from 'lucide-react';
-import { api } from '../api';
+import { api, apiErrorMessage } from '../api';
 import { JinniLogo } from '../components/JinniLogo';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -32,7 +32,7 @@ export default function ResetPasswordPage() {
       setDone(true);
       setTimeout(() => nav('/login'), 3000);
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiErrorMessage(err));
     } finally {
       setLoading(false);
     }

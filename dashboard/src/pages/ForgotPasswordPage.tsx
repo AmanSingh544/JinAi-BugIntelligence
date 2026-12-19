@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, ArrowLeft, CheckCircle2, AlertCircle } from 'lucide-react';
-import { api } from '../api';
+import { api, apiErrorMessage } from '../api';
 import { JinniLogo } from '../components/JinniLogo';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -21,7 +21,7 @@ export default function ForgotPasswordPage() {
       await api.auth.forgotPassword(email);
       setSent(true);
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiErrorMessage(err));
     } finally {
       setLoading(false);
     }

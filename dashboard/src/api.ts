@@ -6,6 +6,32 @@ function token() {
   return localStorage.getItem('token') ?? '';
 }
 
+const PUBLIC_AUTH_PATHS = new Set([
+  '/auth/login',
+  '/auth/register',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/verify-email',
+]);
+
+/**
+ * Turns an error thrown by request() ("<status>: <body>") into a sentence a
+ * person can read, using the API's own message when it sends one.
+ */
+export function apiErrorMessage(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
+  const raw = err instanceof Error ? err.message : String(err ?? '');
+  const match = /^(\d{3}): ([\s\S]*)$/.exec(raw);
+  if (!match) return raw || fallback;
+  try {
+    const body = JSON.parse(match[2]) as { message?: string | string[] };
+    if (Array.isArray(body.message)) return body.message.join('. ');
+    if (body.message) return body.message;
+  } catch {
+    // Not JSON — fall through
+  }
+  return fallback;
+}
+
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const isFormData = options?.body instanceof FormData;
   const res = await fetch(`${BASE}${path}`, {
@@ -17,7 +43,9 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
     },
   });
 
-  if (res.status === 401) {
+  // A 401 from a sign-in style endpoint means wrong credentials or a bad token
+  // in the request body, not an expired session, so let the page show it.
+  if (res.status === 401 && !PUBLIC_AUTH_PATHS.has(path)) {
     localStorage.removeItem('token');
     window.location.href = '/login';
   }
