@@ -1,6 +1,46 @@
 # Bug Intelligence Platform
 
+<p align="center">
+  <img src="dashboard/public/brand/jinai-logo.webp" alt="jinAi Bug Intelligence" width="220" />
+</p>
+
 An AI-powered browser observability and bug intelligence platform. Install the Chrome extension on any website you're testing — errors are automatically captured, deduplicated, analyzed by AI, clustered, and dispatched to your issue tracker.
+
+---
+
+## Screenshots
+
+The dashboard and extension follow the jinAi design system: dark theme by default (light theme supported), Inter / JetBrains Mono type, the `th-*` colour tokens, the jinAi wordmark and the lamp-ring loader. All screenshots are in [`docs/screenshots/`](docs/screenshots/).
+
+### Sign in
+
+| Dark (default) | Light |
+|---|---|
+| ![Login, dark](docs/screenshots/01-login-dark.png) | ![Login, light](docs/screenshots/02-login-light.png) |
+
+### Dashboard
+
+| Sidebar open | Sidebar collapsed |
+|---|---|
+| ![Dashboard overview](docs/screenshots/04-dashboard-sidebar-open.png) | ![Dashboard with collapsed sidebar](docs/screenshots/05-dashboard-sidebar-collapsed.png) |
+
+| Light theme | Forgot password |
+|---|---|
+| ![Dashboard, light](docs/screenshots/06-dashboard-light.png) | ![Forgot password](docs/screenshots/03-forgot-password.png) |
+
+### Loading states
+
+| Page loading overlay | Notifications loading |
+|---|---|
+| ![Page loading overlay](docs/screenshots/08-page-loading-overlay.png) | ![Notifications loading](docs/screenshots/07-notifications-loading.png) |
+
+![Loading animation](docs/screenshots/10-loading-preview.gif)
+
+Full-quality video: [`docs/screenshots/10-loading-video.mp4`](docs/screenshots/10-loading-video.mp4)
+
+### Chrome extension popup
+
+<img src="docs/screenshots/09-extension-popup.png" alt="Extension popup" width="320" />
 
 ---
 
