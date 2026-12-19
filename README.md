@@ -44,8 +44,6 @@ Full-quality video: [`docs/screenshots/10-loading-video.mp4`](docs/screenshots/1
 
 ---
 
----
-
 ## How It Works
 
 ```
