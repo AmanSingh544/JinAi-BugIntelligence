@@ -16,7 +16,7 @@ import { ThemeProvider, useTheme } from './hooks/useTheme';
 import { api } from './api';
 import { cn } from './lib/utils';
 import { JinniLogo } from './components/JinniLogo';
-import { JinniLoader } from './components/JinniLoader';
+import { JinniLoadingOverlay } from './components/JinniLoader';
 import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
@@ -41,15 +41,14 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   const token = localStorage.getItem('token');
   const { loading } = useAuth();
   if (!token) return <Navigate to="/login" replace />;
-  if (loading) {
-    // Full-page load: the genie rising from the lamp (design system JinniLoader `rise`).
-    return (
-      <div className="min-h-screen bg-th-bg flex items-center justify-center">
-        <JinniLoader variant="rise" size={180} label="Loading jinAi" />
-      </div>
-    );
-  }
-  return <>{children}</>;
+  // While the sign-in check runs, the page renders behind a dimmed overlay
+  // with a small floating loader badge.
+  return (
+    <>
+      {children}
+      {loading && <JinniLoadingOverlay label="Loading jinAi" />}
+    </>
+  );
 }
 
 function OAuthTokenHandler() {

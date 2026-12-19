@@ -92,3 +92,20 @@ export function JinniLoader({ variant = 'float', size, label = 'Loading', classN
 }
 
 export default JinniLoader;
+
+/**
+ * Page-level loading overlay: the page stays visible but dimmed behind a small
+ * round badge with the lamp-ring loader, floating in the centre.
+ */
+export function JinniLoadingOverlay({ label = 'Loading' }: { label?: string }) {
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center animate-fade-in"
+      style={{ background: 'color-mix(in srgb, var(--th-bg) 55%, transparent)', backdropFilter: 'blur(2px)' }}
+    >
+      <div className="w-24 h-24 rounded-full bg-th-surface border border-th shadow-2xl flex items-center justify-center">
+        <JinniLoader variant="ring" size={72} label={label} />
+      </div>
+    </div>
+  );
+}
