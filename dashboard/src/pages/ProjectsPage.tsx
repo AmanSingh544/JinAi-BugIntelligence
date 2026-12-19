@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, FolderOpen, Copy, Check, ChevronRight, AlertCircle, X, Sun, Moon } from 'lucide-react';
+import { Plus, FolderOpen, Copy, Check, ChevronRight, AlertCircle, X, Sun, Moon, ShieldCheck } from 'lucide-react';
 import { JinniLogo } from '../components/JinniLogo';
 import { api, type Project } from '../api';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { formatDate } from '../lib/utils';
 import { useTheme } from '../hooks/useTheme';
+import { useAuth } from '../hooks/useAuth';
 
 export default function ProjectsPage() {
   const { theme, toggleTheme } = useTheme();
+  const { user } = useAuth();
   const [projects, setProjects] = useState<Project[]>([]);
   const [name, setName] = useState('');
   const [origins, setOrigins] = useState('');
@@ -69,6 +71,14 @@ export default function ProjectsPage() {
         <div className="max-w-100% mx-auto px-6 h-14 flex items-center justify-between">
           <JinniLogo size={28} variant="wordmark" />
           <div className="flex items-center gap-2">
+            {user?.isPlatformAdmin && (
+              <Link
+                to="/platform/admins"
+                className="flex items-center gap-1 text-xs text-th-3 hover:text-th-2 px-2 h-7 rounded-md hover:bg-th-surface-2 transition-colors duration-150"
+              >
+                <ShieldCheck size={13} /> Platform admins
+              </Link>
+            )}
             <button
               onClick={toggleTheme}
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}

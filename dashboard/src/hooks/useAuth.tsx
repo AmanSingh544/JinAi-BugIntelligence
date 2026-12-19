@@ -10,7 +10,7 @@ interface Membership {
 }
 
 interface AuthState {
-  user: { id: string; email: string; emailVerified?: boolean } | null;
+  user: { id: string; email: string; emailVerified?: boolean; isPlatformAdmin?: boolean } | null;
   memberships: Membership[];
   loading: boolean;
 }
@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const user = await api.auth.me();
-      setState({ user: { id: user.id, email: user.email, emailVerified: user.emailVerified }, memberships: user.memberships as Membership[], loading: false });
+      setState({ user: { id: user.id, email: user.email, emailVerified: user.emailVerified, isPlatformAdmin: user.isPlatformAdmin === true }, memberships: user.memberships as Membership[], loading: false });
     } catch {
       setState({ user: null, memberships: [], loading: false });
     }

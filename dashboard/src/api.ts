@@ -55,6 +55,9 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
     throw new Error(`${res.status}: ${err}`);
   }
 
+  // 204 No Content (e.g. DELETE endpoints) has no body to parse.
+  if (res.status === 204) return undefined as T;
+
   return res.json() as Promise<T>;
 }
 
@@ -70,7 +73,7 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       }),
-    me: () => request<{ id: string; email: string; emailVerified: boolean; memberships: { tenantId: string; role: string; projectIds: string[] }[] }>('/auth/me'),
+    me: () => request<{ id: string; email: string; emailVerified: boolean; isPlatformAdmin?: boolean; memberships: { tenantId: string; role: string; projectIds: string[] }[] }>('/auth/me'),
     forgotPassword: (email: string) =>
       request<{ message: string }>('/auth/forgot-password', {
         method: 'POST',
@@ -92,6 +95,19 @@ export const api = {
       request<{ message: string }>('/auth/logout', { method: 'POST' }),
     refresh: () =>
       request<{ token: string }>('/auth/refresh', { method: 'POST' }),
+  },
+
+  platform: {
+    admins: () => request<{ admins: PlatformAdmin[] }>('/platform/admins'),
+    grantAdmin: (email: string) =>
+      request<PlatformAdmin>('/platform/admins', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      }),
+    revokeAdmin: (userId: string) =>
+      request<void>(`/platform/admins/${userId}`, { method: 'DELETE' }),
+    auditLog: (limit = 50) =>
+      request<{ entries: PlatformAuditEntry[] }>(`/platform/audit-log?limit=${limit}`),
   },
 
   projects: {
@@ -602,4 +618,20 @@ function mapBugDetail(r: RawBugDetail): BugDetail {
     error: r.error,
     cluster: r.cluster,
   };
+}
+
+export interface PlatformAdmin {
+  id: string;
+  email: string;
+  since: string | null;
+}
+
+export interface PlatformAuditEntry {
+  id: string;
+  actor_id: string | null;
+  actor_email: string | null;
+  action: string;
+  target_user_id: string | null;
+  target_email: string | null;
+  created_at: string;
 }

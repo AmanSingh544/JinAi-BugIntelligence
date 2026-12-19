@@ -34,6 +34,7 @@ import OverviewPage from './pages/OverviewPage';
 import ActivityFeedPage from './pages/ActivityFeedPage';
 import OnboardingPage from './pages/OnboardingPage';
 import ClustersPage from './pages/ClustersPage';
+import PlatformAdminsPage from './pages/PlatformAdminsPage';
 import NotificationBell from './components/NotificationBell';
 import VerifyEmailBanner from './components/VerifyEmailBanner';
 
@@ -76,6 +77,7 @@ export default function App() {
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
             <Route path="/" element={<RequireAuth><ProjectsPage /></RequireAuth>} />
+            <Route path="/platform/admins" element={<RequireAuth><PlatformAdminsPage /></RequireAuth>} />
             <Route path="/projects/:projectId/overview"      element={<RequireAuth><ProjectLayout><OverviewPage /></ProjectLayout></RequireAuth>} />
             <Route path="/projects/:projectId/sessions"      element={<RequireAuth><ProjectLayout><SessionsPage /></ProjectLayout></RequireAuth>} />
             <Route path="/projects/:projectId/bugs"          element={<RequireAuth><ProjectLayout><BugsPage /></ProjectLayout></RequireAuth>} />
