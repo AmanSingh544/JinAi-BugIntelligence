@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bell, Trash2, Plus, X, Archive, AlertCircle, CheckCircle2, Loader2, GitBranch, Wrench, ExternalLink, Link2Off, ShieldCheck } from 'lucide-react';
+import { Bell, Trash2, Plus, X, Archive, AlertCircle, CheckCircle2, GitBranch, Wrench, ExternalLink, Link2Off, ShieldCheck } from 'lucide-react';
 import { api, request, type Environment, type ProjectRepository, type ConnectRepositoryDto } from '../api';
 import { useAuth } from '../hooks/useAuth';
 import { Button } from '../components/ui/Button';
@@ -238,7 +238,7 @@ export default function SettingsPage() {
 
         {loading ? (
           <div className="space-y-4">
-            {[1, 2, 3].map(i => <div key={i} className="h-24 bg-th-surface border border-th rounded-lg animate-pulse" />)}
+            {[1, 2, 3].map(i => <div key={i} className="h-24 skeleton rounded-lg" />)}
           </div>
         ) : (
           <div className="space-y-6">
@@ -406,7 +406,7 @@ export default function SettingsPage() {
               </div>
 
               {repoLoading ? (
-                <div className="h-16 bg-th-surface border border-th rounded-lg animate-pulse" />
+                <div className="h-16 skeleton rounded-lg" />
               ) : repo ? (
                 <Card>
                   <div className="flex items-start justify-between gap-4 mb-4">
@@ -597,7 +597,12 @@ export default function SettingsPage() {
                         <CardTitle className="capitalize">{env.name}</CardTitle>
                         <span className="text-[10px] text-th-3">v{env.config_version}</span>
                       </div>
-                      {saving[env.id] && <Loader2 size={13} className="text-th-3 animate-spin" />}
+                      {saving[env.id] && (
+                        <svg className="animate-spin h-3.5 w-3.5 text-th-3" fill="none" viewBox="0 0 24 24" aria-label="Saving">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                        </svg>
+                      )}
                     </CardHeader>
 
                     <div className="space-y-4">

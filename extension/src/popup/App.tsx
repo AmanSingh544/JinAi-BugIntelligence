@@ -113,7 +113,7 @@ export default function App() {
     <div style={wrap}>
       <div style={header}>
         <div style={brand}>
-          <img src="/icons/jinai-icon.svg" alt="" width={28} height={28} />
+          <img src="/icons/jinai-lamp-icon.webp" alt="" width={32} height={32} />
           <div>
             <div style={wordmark}>jinAi</div>
             <div style={tagline}>BUG INTELLIGENCE</div>

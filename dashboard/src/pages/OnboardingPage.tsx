@@ -44,7 +44,7 @@ export default function OnboardingPage() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="mb-10">
-          <JinniLogo size={128} />
+          <JinniLogo size={32} variant="wordmark" />
         </div>
 
         <AnimatePresence mode="wait">
@@ -56,7 +56,7 @@ export default function OnboardingPage() {
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.2 }}
             >
-              <h1 className="text-2xl font-bold text-th mb-3">Welcome to JinAi</h1>
+              <h1 className="text-2xl font-bold text-th mb-3">Welcome to jinAi</h1>
               <p className="text-sm text-th-3 leading-relaxed mb-8">
                 AI-powered error monitoring for your web apps. Capture bugs, get root-cause analysis, and fix faster.
               </p>

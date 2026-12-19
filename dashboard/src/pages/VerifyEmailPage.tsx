@@ -39,14 +39,14 @@ export default function VerifyEmailPage() {
       >
         {/* Logo */}
         <div className="flex justify-center mb-8">
-          <JinniLogo size={128} />
+          <JinniLogo size={32} variant="wordmark" />
         </div>
 
         <div className="bg-th-surface border border-th rounded-lg p-8 text-center">
           {status === 'loading' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <div className="flex justify-center mb-4">
-                <JinniLoader variant="rise" size={120} label="Verifying your email" />
+                <JinniLoader variant="ring" size={88} label="Verifying your email" />
               </div>
               <h2 className="text-base font-bold text-th mb-1">Verifying your email</h2>
               <p className="text-xs text-th-3">Just a moment…</p>

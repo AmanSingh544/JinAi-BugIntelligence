@@ -52,7 +52,7 @@ export default function ActivityFeedPage() {
       {loading ? (
         <div className="space-y-2">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-14 bg-th-surface border border-th rounded-lg animate-pulse" />
+            <div key={i} className="h-14 skeleton rounded-lg" />
           ))}
         </div>
       ) : logs.length === 0 ? (

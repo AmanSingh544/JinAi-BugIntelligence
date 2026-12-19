@@ -70,7 +70,7 @@ export default function SystemHealthPage() {
 
       {loading ? (
         <div className="space-y-4">
-          {[1,2,3,4].map(i => <div key={i} className="h-32 bg-th-surface border border-th rounded-lg animate-pulse" />)}
+          {[1,2,3,4].map(i => <div key={i} className="h-32 skeleton rounded-lg" />)}
         </div>
       ) : (
         <div className="space-y-4">

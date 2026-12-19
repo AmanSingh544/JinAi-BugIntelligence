@@ -313,7 +313,7 @@ export default function BugDetailPage() {
   if (!bug) return (
     <div className="p-6 space-y-3 max-w-100% mx-auto">
       {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className="h-24 bg-th-surface border border-th rounded-lg animate-pulse" style={{ animationDelay: `${i * 60}ms` }} />
+        <div key={i} className="h-24 skeleton rounded-lg" style={{ animationDelay: `${i * 60}ms` }} />
       ))}
     </div>
   );

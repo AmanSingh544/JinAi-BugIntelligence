@@ -66,8 +66,8 @@ export default function ProjectsPage() {
     <div className="min-h-screen bg-th-bg">
       {/* Top bar */}
       <header className="border-b border-th bg-th-sidebar">
-        <div className="max-w-100% mx-auto px-6 h-20 flex items-center justify-between">
-          <JinniLogo size={64} />
+        <div className="max-w-100% mx-auto px-6 h-14 flex items-center justify-between">
+          <JinniLogo size={28} variant="wordmark" />
           <div className="flex items-center gap-2">
             <button
               onClick={toggleTheme}
@@ -204,9 +204,9 @@ export default function ProjectsPage() {
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="bg-th-surface border border-th rounded-lg p-5 animate-pulse">
-                <div className="h-4 w-2/3 bg-th-surface-2 rounded mb-2" />
-                <div className="h-3 w-1/3 bg-th-surface-2 rounded" />
+              <div key={i} className="bg-th-surface border border-th rounded-lg p-5">
+                <div className="h-4 w-2/3 skeleton rounded mb-2" />
+                <div className="h-3 w-1/3 skeleton rounded" />
               </div>
             ))}
           </div>

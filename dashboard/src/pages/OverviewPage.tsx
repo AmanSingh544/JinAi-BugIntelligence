@@ -75,9 +75,9 @@ export default function OverviewPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         {loading
           ? Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="bg-th-surface border border-th rounded-lg p-4 animate-pulse">
-                <div className="h-7 w-12 bg-th-surface-2 rounded mb-2" />
-                <div className="h-3 w-16 bg-th-surface-2 rounded" />
+              <div key={i} className="bg-th-surface border border-th rounded-lg p-4">
+                <div className="h-7 w-12 skeleton rounded mb-2" />
+                <div className="h-3 w-16 skeleton rounded" />
               </div>
             ))
           : statCards.map((s, i) => (
@@ -111,7 +111,7 @@ export default function OverviewPage() {
           {loading ? (
             <div className="h-32 flex items-end gap-2">
               {Array.from({ length: 7 }).map((_, i) => (
-                <div key={i} className="flex-1 bg-th-surface-2 rounded animate-pulse" style={{ height: `${30 + Math.random() * 70}%` }} />
+                <div key={i} className="flex-1 skeleton rounded" style={{ height: `${30 + Math.random() * 70}%` }} />
               ))}
             </div>
           ) : volume.length === 0 ? (

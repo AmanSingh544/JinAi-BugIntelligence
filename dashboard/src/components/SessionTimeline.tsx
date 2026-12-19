@@ -53,7 +53,7 @@ export default function SessionTimeline({ projectId, sessionId }: Props) {
   if (loading) return (
     <div className="space-y-1.5 py-2">
       {[1, 2, 3, 4, 5].map((i) => (
-        <div key={i} className="h-9 bg-th-surface-2 rounded-md animate-pulse" style={{ animationDelay: `${i * 60}ms` }} />
+        <div key={i} className="h-9 skeleton rounded-md" style={{ animationDelay: `${i * 60}ms` }} />
       ))}
     </div>
   );

@@ -67,7 +67,7 @@ export default function LoginPage() {
 
       {/* ── Top bar ── */}
       <div className="relative z-10 flex items-center justify-between px-10 py-3 flex-shrink-0">
-        <JinniLogo size={80} />
+        <JinniLogo size={28} variant="wordmark" />
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -194,7 +194,7 @@ export default function LoginPage() {
           >
             {/* Mobile logo */}
             {/* <div className="mb-8 lg:hidden">
-              <JinniLogo size={80} />
+              <JinniLogo size={28} variant="wordmark" />
             </div> */}
 
             <AnimatePresence mode="wait">
@@ -206,7 +206,7 @@ export default function LoginPage() {
                 transition={{ duration: 0.18 }}
               >
                 <h2 className="text-[22px] font-black text-th mb-0.5 tracking-tight">
-                  {mode === 'login' ? 'Welcome back.' : 'Join JinAi.'}
+                  {mode === 'login' ? 'Welcome back.' : 'Join jinAi.'}
                 </h2>
                 <p className="text-xs text-th-3 mb-4">
                   {mode === 'login' ? 'Sign in to your workspace.' : 'Start catching bugs with AI.'}
@@ -346,7 +346,7 @@ export default function LoginPage() {
 
       {/* ── Bottom footer ── */}
       <div className="relative z-10 text-center py-2 flex-shrink-0">
-        <span className="text-[11px] text-th-3">© 2026 JinAi · Enterprise-grade security</span>
+        <span className="text-[11px] text-th-3">© 2026 jinAi · Enterprise-grade security</span>
       </div>
 
     </div>

@@ -184,7 +184,7 @@ export default function RulesPage() {
 
       {loading ? (
         <div className="space-y-2">
-          {[1,2,3].map(i => <div key={i} className="h-16 bg-th-surface border border-th rounded-lg animate-pulse" />)}
+          {[1,2,3].map(i => <div key={i} className="h-16 skeleton rounded-lg" />)}
         </div>
       ) : rules.length === 0 ? (
         <EmptyState

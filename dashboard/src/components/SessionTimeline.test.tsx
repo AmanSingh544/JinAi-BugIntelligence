@@ -20,7 +20,7 @@ vi.mock('../api', () => ({
 describe('SessionTimeline', () => {
   it('renders skeleton placeholders while loading', () => {
     const { container } = render(<SessionTimeline projectId="p1" sessionId="s1" />);
-    expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.skeleton').length).toBeGreaterThan(0);
   });
 
   it('renders events after loading', async () => {
