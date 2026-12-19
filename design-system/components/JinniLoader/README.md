@@ -1,0 +1,1 @@
+Animated loading indicator made from the logo. `float` or `rise` (the genie) for full-page loading, `ring` or `fill` (the lamp) for panels. Use the Button spinner inside buttons. Designed for dark surfaces.

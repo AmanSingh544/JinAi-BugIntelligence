@@ -1,0 +1,87 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-17T06:55:00Z"
+ },
+ "title": "jinAi",
+ "namespace": "jinAi",
+ "libraries": [
+  {
+   "name": "react",
+   "version": "18"
+  },
+  {
+   "name": "react-dom",
+   "version": "18"
+  }
+ ],
+ "sections": {},
+ "groups": [
+  "Logos"
+ ],
+ "assetGroups": {
+  "Logos": {
+   "name": "Logos",
+   "tile": "l",
+   "order": [
+    "jinai-logo-transparent.png",
+    "jinai-icon-transparent.svg",
+    "jinai-c-icon.svg",
+    "jinai-genie.webp",
+    "jinai-lamp.webp",
+    "jinai-logo.png"
+   ],
+   "files": {
+    "jinai-logo-transparent.png": {
+     "name": "jinai-logo-transparent.png",
+     "blob": "61420dfd56a36df4a5d8aadcc58f22fa",
+     "size": 5132325,
+     "type": "image/png"
+    },
+    "jinai-icon-transparent.svg": {
+     "name": "jinai-icon-transparent.svg",
+     "blob": "a91943326c190847fa8f1f6de46cb0cb",
+     "size": 1135,
+     "type": "image/svg+xml"
+    },
+    "jinai-c-icon.svg": {
+     "name": "jinai-c-icon.svg",
+     "blob": "a20b16980f3a3105184680b37421e74d",
+     "size": 1187,
+     "type": "image/svg+xml"
+    },
+    "jinai-genie.webp": {
+     "name": "jinai-genie.webp",
+     "blob": "8942c738ea6743a79ea01bd855ad34b9",
+     "size": 76356,
+     "type": "image/webp"
+    },
+    "jinai-lamp.webp": {
+     "name": "jinai-lamp.webp",
+     "blob": "a4e95046d315c0ed8b657116c5895039",
+     "size": 21284,
+     "type": "image/webp"
+    },
+    "jinai-logo.png": {
+     "name": "jinai-logo.png",
+     "blob": "73382ba60cf98546d1d4c4f2f59eeadc",
+     "size": 1213255,
+     "type": "image/png"
+    }
+   }
+  }
+ },
+ "blobs": {},
+ "docs": {
+  "readme": "project/README.md",
+  "sections": []
+ },
+ "lastChange": {
+  "by": "Claude",
+  "at": "2026-12-17T06:55:00Z",
+  "via": "Claude",
+  "note": "Restored after deletion"
+ }
+}
