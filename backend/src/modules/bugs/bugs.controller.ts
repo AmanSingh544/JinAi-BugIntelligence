@@ -474,34 +474,29 @@ export class BugsController {
       return { similar: [] };
     }
 
-    // Fetch the vector via raw query since Prisma doesn't expose Unsupported fields in types
-    const vectorRows = await this.prisma.$queryRaw<{ vector: number[] }[]>`
-      SELECT vector FROM "Error" WHERE id = ${bug.error.id}::uuid LIMIT 1
-    `;
-
-    const vector = vectorRows[0]?.vector;
-    if (!vector || vector.length === 0) {
-      return { similar: [] };
-    }
-
-    const vectorLiteral = JSON.stringify(vector);
     const take = Math.min(parseInt(limit ?? '10', 10) || 10, 50);
 
+    // Compare against the source error's vector inside Postgres. Reading the
+    // vector into JS first returns it as a string ("[0.1,...]"), and
+    // re-serialising that string double-quotes it into an invalid vector literal.
     const similar = await this.prisma.$queryRaw<SimilarBug[]>`
+      WITH source AS (
+        SELECT vector FROM "Error" WHERE id = ${bug.error.id}::uuid AND vector IS NOT NULL
+      )
       SELECT
         b.id,
         b.summary,
         b.severity,
         b.status,
         b.created_at AS "createdAt",
-        (e.vector <=> ${vectorLiteral}::vector) AS distance
-      FROM "Error" e
+        (e.vector <=> source.vector) AS distance
+      FROM source, "Error" e
       JOIN "Bug" b ON b.error_id = e.id
       WHERE e.project_id = ${projectId}::uuid
         AND e.id != ${bug.error.id}::uuid
         AND e.vector IS NOT NULL
         AND b.archived_at IS NULL
-      ORDER BY e.vector <=> ${vectorLiteral}::vector
+      ORDER BY e.vector <=> source.vector
       LIMIT ${take}
     `;
 
