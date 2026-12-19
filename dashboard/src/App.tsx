@@ -282,7 +282,7 @@ function ProjectLayout({ children }: { children: React.ReactNode }) {
 
         {/* Logo */}
         <div className={cn(
-          'flex items-center h-[96px] border-b border-th-sub flex-shrink-0',
+          'flex items-center h-[56px] border-b border-th-sub flex-shrink-0',
           collapsed ? 'justify-center' : 'px-3'
         )}>
           <AnimatePresence mode="wait">
@@ -295,7 +295,7 @@ function ProjectLayout({ children }: { children: React.ReactNode }) {
                 transition={{ duration: 0.15 }}
                 className="flex-1 min-w-0"
               >
-                <JinniLogo size={80} />
+                <JinniLogo size={28} variant="wordmark" />
               </motion.div>
             ) : (
               <motion.div
@@ -306,7 +306,7 @@ function ProjectLayout({ children }: { children: React.ReactNode }) {
                 transition={{ duration: 0.15 }}
                 className="flex items-center justify-center"
               >
-                <JinniLogo size={48} />
+                <JinniLogo size={40} variant="lamp" />
               </motion.div>
             )}
           </AnimatePresence>
