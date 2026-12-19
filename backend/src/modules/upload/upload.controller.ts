@@ -10,12 +10,17 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { diskStorage } from 'multer';
-import { extname } from 'path';
+import { randomUUID } from 'crypto';
 import { mkdirSync } from 'fs';
 import { ApiKeyGuard, API_KEY_PROJECT } from '../../shared/guards/api-key.guard';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 
 const UPLOAD_DIR = './uploads/screenshots';
+const ALLOWED_TYPES: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+};
 
 // ApiKeyGuard only — this endpoint is called by the extension, which has no
 // JWT user, so TenantAuthGuard (which requires one) would 403 every upload.
@@ -36,11 +41,15 @@ export class UploadController {
         destination: (_req, _file, cb) => {
           cb(null, UPLOAD_DIR);
         },
+        // Random, unguessable names; the extension is fixed by MIME type so a
+        // client cannot choose what gets written to disk.
         filename: (_req, file, cb) => {
-          const unique = `${Date.now()}${extname(file.originalname)}`;
-          cb(null, unique);
+          cb(null, `${randomUUID()}${ALLOWED_TYPES[file.mimetype]}`);
         },
       }),
+      fileFilter: (_req, file, cb) => {
+        cb(null, file.mimetype in ALLOWED_TYPES);
+      },
       limits: { fileSize: 2 * 1024 * 1024 }, // 2MB
     }),
   )
@@ -62,6 +71,14 @@ export class UploadController {
       // extension uploads immediately; events flush on a 5s timer), so the
       // screenshot is stored on the session — the AI worker copies it onto
       // the bug at creation time. The session may not exist yet either.
+      const existing = await this.prisma.session.findUnique({
+        where: { id: sessionId },
+        select: { project_id: true },
+      });
+      if (existing && existing.project_id !== project.id) {
+        // Never attach a screenshot to another project's session.
+        return { url };
+      }
       await this.prisma.session.upsert({
         where: { id: sessionId },
         create: { id: sessionId, project_id: project.id, screenshot_url: url },
@@ -70,7 +87,7 @@ export class UploadController {
 
       // Also link directly in case the bug already exists (repeat error).
       const latestError = await this.prisma.error.findFirst({
-        where: { session_id: sessionId },
+        where: { session_id: sessionId, project_id: project.id },
         orderBy: { created_at: 'desc' },
       });
       if (latestError) {

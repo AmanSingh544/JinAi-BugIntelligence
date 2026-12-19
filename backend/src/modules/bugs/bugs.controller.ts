@@ -11,8 +11,12 @@ import {
   Patch,
   Post,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
+import { existsSync } from 'fs';
+import { basename, resolve } from 'path';
 import { PaginatedResult } from '../../shared/dto/pagination.dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { IsArray, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
@@ -84,6 +88,8 @@ class UpdateBugDto {
   @MaxLength(1000, { each: true })
   stepsToReproduce?: string[];
 }
+
+const SCREENSHOT_DIR = resolve(process.cwd(), 'uploads', 'screenshots');
 
 @ApiTags('bugs')
 @ApiBearerAuth()
@@ -167,6 +173,33 @@ export class BugsController {
       this.prisma.bug.count({ where }),
     ]);
     return { items, total };
+  }
+
+  /**
+   * Streams a bug's error screenshot. Screenshots can contain whatever was on
+   * the user's screen, so they are only served to members of the bug's project.
+   */
+  @Get(':bugId/screenshot')
+  async getScreenshot(
+    @Param('projectId') projectId: string,
+    @Param('bugId') bugId: string,
+    @Res() res: Response,
+  ) {
+    const bug = await this.prisma.bug.findFirst({
+      where: { id: bugId, project_id: projectId },
+      select: { screenshot_url: true },
+    });
+    if (!bug?.screenshot_url) throw new NotFoundException('Screenshot not found');
+
+    // Only the file name is trusted; it is resolved inside the screenshot directory.
+    const filePath = resolve(SCREENSHOT_DIR, basename(bug.screenshot_url));
+    if (!filePath.startsWith(SCREENSHOT_DIR) || !existsSync(filePath)) {
+      throw new NotFoundException('Screenshot not found');
+    }
+
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.sendFile(filePath);
   }
 
   @Get(':bugId')

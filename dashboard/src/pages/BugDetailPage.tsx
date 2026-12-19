@@ -152,6 +152,49 @@ function FadeUp({ delay = 0, children }: { delay?: number; children: React.React
   );
 }
 
+function BugScreenshot({ projectId, bugId }: { projectId: string; bugId: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let objectUrl: string | null = null;
+    let cancelled = false;
+    api.bugs
+      .screenshot(projectId, bugId)
+      .then((blob) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setSrc(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [projectId, bugId]);
+
+  return (
+    <Card className="card-hover">
+      <CardHeader>
+        <CardTitle>Screenshot</CardTitle>
+        {src && (
+          <a href={src} target="_blank" rel="noreferrer"
+            className="flex items-center gap-1.5 text-[11px] text-th-3 hover:text-th-2 transition-colors duration-150 px-2 py-1 rounded-md hover:bg-th-surface-2">
+            <ExternalLink size={11} /> Open
+          </a>
+        )}
+      </CardHeader>
+      {src ? (
+        <img src={src} alt="Error screenshot" className="rounded-md border border-th max-w-full" />
+      ) : (
+        <p className="text-xs text-th-3">{failed ? 'Screenshot unavailable.' : 'Loading screenshot…'}</p>
+      )}
+    </Card>
+  );
+}
+
 export default function BugDetailPage() {
   const { projectId, bugId } = useParams<{ projectId: string; bugId: string }>();
   const { canManage, canAssign, canResolve } = useAuth();
@@ -561,18 +604,9 @@ export default function BugDetailPage() {
       </FadeUp>
 
       {/* ── Screenshot ── */}
-      {bug.screenshotUrl && (
+      {bug.hasScreenshot && projectId && bugId && (
         <FadeUp delay={0.35}>
-          <Card className="card-hover">
-            <CardHeader>
-              <CardTitle>Screenshot</CardTitle>
-              <a href={bug.screenshotUrl} target="_blank" rel="noreferrer"
-                className="flex items-center gap-1.5 text-[11px] text-th-3 hover:text-th-2 transition-colors duration-150 px-2 py-1 rounded-md hover:bg-th-surface-2">
-                <ExternalLink size={11} /> Open
-              </a>
-            </CardHeader>
-            <img src={bug.screenshotUrl} alt="Error screenshot" className="rounded-md border border-th max-w-full" />
-          </Card>
+          <BugScreenshot projectId={projectId} bugId={bugId} />
         </FadeUp>
       )}
 

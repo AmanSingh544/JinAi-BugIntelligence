@@ -8,6 +8,59 @@ import {
 } from '../shared/runtime-config';
 import { sanitizePayload } from '../shared/sanitize';
 
+// ── Screenshot masking ───────────────────────────────────────────────────────
+// Input events only record value lengths, but a raw screenshot would show what
+// the user typed (passwords, card numbers, personal data). Before capturing, a
+// style is injected into the page that hides the text of every form field and
+// editable region; it is removed right after the capture. If the mask cannot
+// be applied, no screenshot is taken.
+
+const MASK_STYLE_ID = '__bi_screenshot_mask__';
+
+function applyScreenshotMask(styleId: string): Promise<boolean> {
+  const style = document.createElement('style');
+  style.id = styleId;
+  style.textContent = `
+    input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+    textarea, select, [contenteditable]:not([contenteditable=false]) {
+      color: transparent !important;
+      -webkit-text-fill-color: transparent !important;
+      text-shadow: none !important;
+      caret-color: transparent !important;
+    }
+    input::placeholder, textarea::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; }
+  `;
+  (document.head ?? document.documentElement).appendChild(style);
+  // Wait for the page to repaint with the mask before the capture happens.
+  return new Promise((resolve) => {
+    const done = () => resolve(true);
+    requestAnimationFrame(() => requestAnimationFrame(done));
+    setTimeout(done, 150);
+  });
+}
+
+function removeScreenshotMask(styleId: string): void {
+  document.getElementById(styleId)?.remove();
+}
+
+async function setScreenshotMask(tabId: number, on: boolean): Promise<boolean> {
+  try {
+    if (!on) {
+      await chrome.scripting.executeScript({ target: { tabId }, func: removeScreenshotMask, args: [MASK_STYLE_ID] });
+      return true;
+    }
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: applyScreenshotMask,
+      args: [MASK_STYLE_ID],
+    });
+    return result?.result === true;
+  } catch (err) {
+    console.warn('[BugIntel] Screenshot mask failed:', (err as Error).message);
+    return false;
+  }
+}
+
 // ── Screenshot capture ────────────────────────────────────────────────────────
 // captureVisibleTab runs directly in the MV3 service worker — offscreen
 // documents don't get the tabs API, so routing through one can never work.
@@ -16,20 +69,31 @@ async function captureScreenshot(sessionId: string, expectedTabId?: number): Pro
   const cfg = getRuntimeConfig();
   if (!cfg.screenshotOnError) return;
 
-  if (expectedTabId !== undefined) {
-    try {
-      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (activeTab?.id !== expectedTabId) {
-        console.log('[BugIntel] Skipping screenshot — active tab changed');
-        return;
-      }
-    } catch {
-      // Best-effort: proceed anyway if query fails
+  let tabId = expectedTabId;
+  try {
+    const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (expectedTabId !== undefined && activeTab?.id !== expectedTabId) {
+      console.log('[BugIntel] Skipping screenshot — active tab changed');
+      return;
     }
+    tabId = activeTab?.id ?? expectedTabId;
+  } catch {
+    // Fall back to the tab that reported the error
   }
+  if (tabId === undefined) return;
 
   try {
-    const dataUrl = await chrome.tabs.captureVisibleTab({ format: 'jpeg', quality: 70 });
+    // Never capture an unmasked page.
+    if (!(await setScreenshotMask(tabId, true))) {
+      console.warn('[BugIntel] Skipping screenshot — form fields could not be masked');
+      return;
+    }
+    let dataUrl: string | undefined;
+    try {
+      dataUrl = await chrome.tabs.captureVisibleTab({ format: 'jpeg', quality: 70 });
+    } finally {
+      await setScreenshotMask(tabId, false);
+    }
     if (!dataUrl || typeof dataUrl !== 'string') return;
 
     const res = await fetch(dataUrl);

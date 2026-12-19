@@ -96,6 +96,20 @@ export const api = {
   },
 
   bugs: {
+    // Screenshots are served only to project members, so they are fetched with
+    // the bearer token and shown through an object URL (an <img src> cannot
+    // carry the Authorization header).
+    screenshot: async (projectId: string, bugId: string): Promise<Blob> => {
+      const res = await fetch(`${BASE}/projects/${projectId}/bugs/${bugId}/screenshot`, {
+        headers: { Authorization: `Bearer ${token()}` },
+      });
+      if (res.status === 401) {
+        localStorage.removeItem('token');
+        window.location.href = '/login';
+      }
+      if (!res.ok) throw new Error(`${res.status}: screenshot unavailable`);
+      return res.blob();
+    },
     list: (projectId: string, params?: Record<string, string | string[] | number | undefined>) => {
       const q = new URLSearchParams();
       if (params) {
@@ -301,7 +315,7 @@ export interface BugDetail extends Bug {
   fixSuggestion: string;
   aiModelVersion: string;
   aiConfidence?: number;
-  screenshotUrl?: string;
+  hasScreenshot: boolean;
   regressionDetectedAt?: string;
   assignee?: { id: string; email: string };
   regressionRelease?: { id: string; version: string };
@@ -547,10 +561,6 @@ function mapBug(r: RawBug): Bug {
   };
 }
 
-// Uploaded files live on the backend origin, not the dashboard's — a relative
-// /uploads/... URL would resolve against localhost:5173 and 404.
-const FILE_BASE = BASE.replace(/\/api\/v1$/, '');
-
 function mapBugDetail(r: RawBugDetail): BugDetail {
   return {
     ...mapBug(r),
@@ -559,7 +569,7 @@ function mapBugDetail(r: RawBugDetail): BugDetail {
     fixSuggestion: r.fix_suggestion,
     aiModelVersion: r.ai_model_version,
     aiConfidence: r.ai_confidence ?? undefined,
-    screenshotUrl: r.screenshot_url ? `${FILE_BASE}${r.screenshot_url}` : undefined,
+    hasScreenshot: Boolean(r.screenshot_url),
     fixStatus: r.fix_status,
     error: r.error,
     cluster: r.cluster,

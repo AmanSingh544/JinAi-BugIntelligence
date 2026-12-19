@@ -18,14 +18,9 @@ async function bootstrap() {
   app.use(compression());
   app.use(cookieParser());
 
-  // Serve uploaded screenshots. CORP header must override helmet's
-  // same-origin default so the dashboard (different origin) can embed them.
-  app.use(
-    '/uploads',
-    express.static('uploads', {
-      setHeaders: (res) => res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'),
-    }),
-  );
+  // Uploaded files (error screenshots, source maps) are deliberately NOT served
+  // statically: screenshots are fetched through an authenticated, project-scoped
+  // endpoint (GET /projects/:projectId/bugs/:bugId/screenshot).
 
   app.enableCors({
     origin: process.env.ALLOWED_ORIGINS?.split(',') ?? ['http://localhost:5173'],

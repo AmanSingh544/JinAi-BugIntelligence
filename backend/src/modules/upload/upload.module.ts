@@ -1,15 +1,9 @@
 import { Module } from '@nestjs/common';
-import { ServeStaticModule } from '@nestjs/serve-static';
-import { join } from 'path';
 import { UploadController } from './upload.controller';
 
+// Files under ./uploads are not served publicly. Screenshots are streamed by
+// BugsController after JWT + project-membership checks.
 @Module({
-  imports: [
-    ServeStaticModule.forRoot({
-      rootPath: join(process.cwd(), 'uploads'),
-      serveRoot: '/uploads',
-    }),
-  ],
   controllers: [UploadController],
 })
 export class UploadModule {}
