@@ -236,23 +236,35 @@ Project roles (owner, admin, member) only cover a customer's own projects. A few
 | `POST /api/v1/system/retention/cleanup` | Runs the data-retention job for all projects right now |
 | `GET /api/v1/system/metrics` | Platform-wide pipeline latency and queue depths |
 
-Platform administrators are configured with the backend environment variable `PLATFORM_ADMIN_EMAILS`, a comma-separated list of email addresses:
+#### How admin access is stored
+
+Admin access is a flag on each user in the database (`User.is_platform_admin`). A request to an admin-only endpoint is allowed only when **both** are true:
+
+1. The signed-in user's flag is set.
+2. That user has **verified** their email.
+
+Everyone else gets `403 Platform administrator access required`. The flag is read from the database on every request, so removing someone's access takes effect immediately, without waiting for their 15-minute token to expire.
+
+Projects don't matter: an admin needs no project or tenant membership.
+
+#### The first admin: `PLATFORM_ADMIN_EMAILS`
+
+Nobody can grant admin in the app before an admin exists, so the backend environment variable `PLATFORM_ADMIN_EMAILS` creates the first one(s):
 
 ```env
-PLATFORM_ADMIN_EMAILS="aman@yourcompany.com,ops@yourcompany.com"
+PLATFORM_ADMIN_EMAILS="aman@yourcompany.com"
 ```
 
-A request to those endpoints is allowed only when **both** are true:
+A listed email is promoted when it is a signed-up, verified account: either at backend startup, or the first time that person uses the app after verifying their email.
 
-1. The signed-in user's email is in the list (case-insensitive).
-2. That user has **verified** their email, so nobody can claim an admin address by registering it first.
+This only works during **initial setup**: while there are no admins yet, or while every admin came from this list and nobody has granted or removed an admin in the app. After the first grant or removal through the app, the list is ignored for good. That means:
 
-Everyone else gets `403 Platform administrator access required`.
+- **Taking an email off the list does not remove that admin.** Remove them in the app.
+- **Adding an email later does nothing.** Grant them in the app.
+- **Email not signed up yet:** harmless. It is promoted once that person signs up and verifies, as long as setup is still in progress.
+- **Unset or empty:** no one is promoted. The scheduled retention job still runs on its own.
 
-- **Unset or empty** → nobody can call these endpoints. The scheduled retention job still runs on its own; only the manual trigger is closed.
-- **Email not signed up yet** → harmless. It takes effect once that person signs up and verifies their email.
-- **Projects don't matter** → an admin needs no project or tenant membership.
-- **Changing the list** → edit the variable and restart the backend. No rebuild is needed.
+Once your first admin exists you can clear the variable.
 
 Where to set it:
 
@@ -261,6 +273,26 @@ Where to set it:
 | Local dev (`npm run start:dev`) | `backend/.env` |
 | Production (`docker-compose.prod.yml`) | `.env.production` (loaded whole into the backend container) |
 | `docker-compose.yml` backend service | Shell env or a root `.env` file; the compose file passes `PLATFORM_ADMIN_EMAILS` through |
+
+#### Managing admins (no restart needed)
+
+In the dashboard, admins see a **Platform admins** link on the Projects page. It opens `/platform/admins`, which you can also open directly. The page lists the admins, adds one by email, removes one, and shows recent changes.
+
+The same actions through the API (admins only):
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/v1/platform/admins` | List admins |
+| `POST /api/v1/platform/admins` `{ "email": "..." }` | Grant admin. `404` if no account uses the email, `400` if it isn't verified. Granting an existing admin is a no-op |
+| `DELETE /api/v1/platform/admins/:userId` | Remove admin (`204`). `404` if the user isn't an admin |
+| `GET /api/v1/platform/audit-log?limit=50` | Who granted, removed or bootstrapped whom, and when |
+
+Rules:
+
+- **The last admin can't be removed** (`409`), so you can't lock everyone out. Add another admin first.
+- **Every change is logged** in the `PlatformAuditLog` table, including bootstrap promotions.
+- **Recovery:** if every admin account is lost, an operator with database access can set `is_platform_admin = true` on a verified user.
+- `GET /api/v1/auth/me` returns `isPlatformAdmin`.
 
 Not admin-only: `GET /api/v1/system/health` is open to any signed-in user but only reports integrations, notification channels and failed deliveries for projects that user belongs to (or one project with `?projectId=`, which needs membership). The dashboard's **Health** page uses this.
 
@@ -372,7 +404,7 @@ Example rule (create via DB or future Rules API):
 | `JWT_SECRET` | ✅ | Secret for signing dashboard JWTs |
 | `ANTHROPIC_API_KEY` | ✅ | Anthropic API key for Claude Haiku |
 | `PORT` | ❌ | Backend port (default: 4000) |
-| `PLATFORM_ADMIN_EMAILS` | ❌ | Comma-separated verified emails allowed to use cross-tenant admin endpoints. See [Platform administrators](#platform-administrators) |
+| `PLATFORM_ADMIN_EMAILS` | ❌ | Comma-separated emails that become the first platform admins during initial setup (ignored afterwards; admins are then managed in the app). See [Platform administrators](#platform-administrators) |
 
 ---
 

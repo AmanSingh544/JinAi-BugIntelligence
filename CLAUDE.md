@@ -78,7 +78,7 @@ Queue payloads are lightweight (IDs + fingerprint only); workers fetch full cont
 - **Dashboard users**: JWT Bearer tokens (15m access; no refresh flow — dashboard redirects to login on 401; logout revokes via Redis `jti` blacklist)
 - **Extension**: `X-API-Key` header. Raw key shown once; SHA-256 hash stored in DB. Format: `bi_live_{64 hex chars}`
 - Guards: `JwtAuthGuard`, `ApiKeyGuard` in `backend/src/shared/guards/`
-- **Platform admins**: cross-tenant endpoints (`POST /system/retention/cleanup`, `GET /system/metrics`) require a verified user whose email is in `PLATFORM_ADMIN_EMAILS`; see README → Platform administrators
+- **Platform admins**: cross-tenant endpoints (`POST /system/retention/cleanup`, `GET /system/metrics`, `/platform/*`) use `PlatformAdminGuard`, which requires `User.is_platform_admin` plus a verified email, checked in the DB on every request. Admins are managed via `/platform/admins` (last admin can't be removed; changes logged in `PlatformAuditLog`). `PLATFORM_ADMIN_EMAILS` only bootstraps the first admin(s) during initial setup; see README → Platform administrators
 - **Login rate limit**: 5 failed logins per account or 20 per IP in 15 minutes → 429 (`AuthRateLimitService`)
 
 ### Integration Provider Pattern
@@ -113,7 +113,7 @@ AI_API_KEY="sk-..."
 # AI_BASE_URL="https://openrouter.ai/api/v1"
 AI_MODELS="claude-haiku-4-5-20251001"
 MERIDIAN_BASE_URL="http://localhost:3000"
-PLATFORM_ADMIN_EMAILS=""   # verified emails allowed to use cross-tenant /system admin endpoints
+PLATFORM_ADMIN_EMAILS=""   # bootstraps the first platform admin(s); ignored once admins are managed in the app
 ```
 
 Copy `backend/.env.example` as the starting point.
