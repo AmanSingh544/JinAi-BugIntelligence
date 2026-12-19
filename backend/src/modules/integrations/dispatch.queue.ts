@@ -48,14 +48,24 @@ export class DispatchQueue {
     await this.dlq.add('dead', data);
   }
 
-  async getDlqJobs(limit = 50) {
-    return this.dlq.getJobs(['failed', 'delayed', 'waiting'], 0, limit, true);
+  /**
+   * Dead-lettered dispatch jobs belonging to the given integrations.
+   * The DLQ is one shared queue for every tenant, so callers must pass the
+   * integration IDs of the project they are authorised for.
+   */
+  async getDlqJobs(integrationIds: string[], limit = 50) {
+    if (integrationIds.length === 0) return [];
+    const allowed = new Set(integrationIds);
+    const jobs = await this.dlq.getJobs(['failed', 'delayed', 'waiting'], 0, -1, true);
+    return jobs.filter((j) => j && allowed.has(j.data?.integrationId)).slice(0, limit);
   }
 
-  async retryDlqJob(jobId: string) {
+  /** Retries a DLQ job only if it belongs to one of the given integrations. */
+  async retryDlqJob(jobId: string, integrationIds: string[]): Promise<boolean> {
     const job = await this.dlq.getJob(jobId);
-    if (!job) throw new Error('Job not found in DLQ');
+    if (!job || !integrationIds.includes(job.data?.integrationId)) return false;
     await this.queue.add('dispatch', job.data);
     await job.remove();
+    return true;
   }
 }

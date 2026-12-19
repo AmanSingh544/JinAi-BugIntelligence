@@ -1,4 +1,14 @@
-import { Controller, Get, Param, Post, Query, UseGuards, Body, ForbiddenException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+  Body,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../shared/guards/jwt-auth.guard';
 import { PrismaService } from '../../shared/prisma/prisma.service';
@@ -225,11 +235,24 @@ export class SystemController {
 @UseGuards(JwtAuthGuard, TenantAuthGuard)
 @Controller('projects/:projectId/dlq')
 export class DlqController {
-  constructor(private readonly dispatchQueue: DispatchQueue) {}
+  constructor(
+    private readonly dispatchQueue: DispatchQueue,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  private async projectIntegrationIds(projectId: string): Promise<string[]> {
+    const rows = await this.prisma.projectIntegration.findMany({
+      where: { project_id: projectId },
+      select: { id: true },
+    });
+    return rows.map((r) => r.id);
+  }
 
   @Get()
-  async list(@Query('limit') limit?: string) {
-    const jobs = await this.dispatchQueue.getDlqJobs(limit ? parseInt(limit, 10) : 50);
+  async list(@Param('projectId') projectId: string, @Query('limit') limit?: string) {
+    const parsed = parseInt(limit ?? '50', 10);
+    const take = Math.min(Number.isFinite(parsed) && parsed > 0 ? parsed : 50, 200);
+    const jobs = await this.dispatchQueue.getDlqJobs(await this.projectIntegrationIds(projectId), take);
     return {
       jobs: jobs.map((j) => ({
         id: j.id,
@@ -244,8 +267,9 @@ export class DlqController {
   }
 
   @Post(':jobId/retry')
-  async retry(@Param('jobId') jobId: string) {
-    await this.dispatchQueue.retryDlqJob(jobId);
+  async retry(@Param('projectId') projectId: string, @Param('jobId') jobId: string) {
+    const retried = await this.dispatchQueue.retryDlqJob(jobId, await this.projectIntegrationIds(projectId));
+    if (!retried) throw new NotFoundException('Job not found in this project\'s dead-letter queue');
     return { retried: true };
   }
 }
