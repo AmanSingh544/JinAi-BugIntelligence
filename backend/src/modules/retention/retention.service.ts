@@ -68,7 +68,7 @@ export class RetentionService {
     const result = await this.prisma.$executeRaw`
       DELETE FROM "ReplaySegment"
       WHERE project_id = ${projectId}::uuid
-        AND created_at < NOW() - INTERVAL '${days} days'
+        AND created_at < NOW() - make_interval(days => ${days}::int)
     `;
     return Number(result);
   }
@@ -82,14 +82,14 @@ export class RetentionService {
       SELECT id, session_id, project_id, type, timestamp, payload, created_at
       FROM "Event"
       WHERE project_id = ${projectId}::uuid
-        AND created_at < NOW() - INTERVAL '${days} days'
+        AND created_at < NOW() - make_interval(days => ${days}::int)
       ON CONFLICT (id) DO NOTHING
     `;
 
     const result = await this.prisma.$executeRaw`
       DELETE FROM "Event"
       WHERE project_id = ${projectId}::uuid
-        AND created_at < NOW() - INTERVAL '${days} days'
+        AND created_at < NOW() - make_interval(days => ${days}::int)
     `;
     return Number(result);
   }
@@ -100,7 +100,7 @@ export class RetentionService {
     const result = await this.prisma.$executeRaw`
       DELETE FROM "EventArchive"
       WHERE project_id = ${projectId}::uuid
-        AND created_at < NOW() - INTERVAL '${archiveDays} days'
+        AND created_at < NOW() - make_interval(days => ${archiveDays}::int)
     `;
     return Number(result);
   }
@@ -112,7 +112,7 @@ export class RetentionService {
       FROM "Bug"
       WHERE project_id = ${projectId}::uuid
         AND screenshot_url IS NOT NULL
-        AND created_at < NOW() - INTERVAL '${days} days'
+        AND created_at < NOW() - make_interval(days => ${days}::int)
     `;
 
     let deletedFiles = 0;
@@ -133,7 +133,7 @@ export class RetentionService {
       SET screenshot_url = NULL
       WHERE project_id = ${projectId}::uuid
         AND screenshot_url IS NOT NULL
-        AND created_at < NOW() - INTERVAL '${days} days'
+        AND created_at < NOW() - make_interval(days => ${days}::int)
     `;
     return Number(result);
   }
@@ -145,7 +145,7 @@ export class RetentionService {
       SET ai_raw_output = NULL, replay_url = NULL
       WHERE project_id = ${projectId}::uuid
         AND (ai_raw_output IS NOT NULL OR replay_url IS NOT NULL)
-        AND created_at < NOW() - INTERVAL '${days} days'
+        AND created_at < NOW() - make_interval(days => ${days}::int)
     `;
     return Number(result);
   }
@@ -155,7 +155,7 @@ export class RetentionService {
     const result = await this.prisma.$executeRaw`
       DELETE FROM "IntegrationDelivery"
       WHERE status = 'dead'
-        AND created_at < NOW() - INTERVAL '${days} days'
+        AND created_at < NOW() - make_interval(days => ${days}::int)
         AND integration_id IN (
           SELECT id FROM "ProjectIntegration" WHERE project_id = ${projectId}::uuid
         )
