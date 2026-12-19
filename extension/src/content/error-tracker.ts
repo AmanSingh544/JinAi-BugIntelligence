@@ -17,6 +17,8 @@ window.addEventListener('error', (e: globalThis.ErrorEvent) => {
       ...(e.colno ? { column: e.colno } : {}),
     },
   };
+  // Signal dom-tracker (which owns the rrweb recording state) to flush replay
+  window.dispatchEvent(new CustomEvent('__bi_error__'));
   sendEvent(event);
 });
 
@@ -35,5 +37,7 @@ window.addEventListener('unhandledrejection', (e: PromiseRejectionEvent) => {
       ...(reason instanceof Error && reason.stack ? { stack: reason.stack } : {}),
     },
   };
+  // Same class of error as window.onerror — flush the replay buffer too
+  window.dispatchEvent(new CustomEvent('__bi_error__'));
   sendEvent(event);
 });
