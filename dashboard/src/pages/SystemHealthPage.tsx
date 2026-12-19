@@ -36,7 +36,7 @@ export default function SystemHealthPage() {
     setLoading(true);
     try {
       const [data, stab, dupes, dlq] = await Promise.all([
-        request<HealthData>('/system/health'),
+        request<HealthData>(`/system/health?projectId=${projectId}`),
         request<FingerprintStability>(`/projects/${projectId}/analytics/fingerprint-stability`),
         request<DuplicateBugRate>(`/projects/${projectId}/analytics/duplicate-bug-rate`),
         request<{ jobs: DlqJob[] }>(`/projects/${projectId}/dlq?limit=20`),

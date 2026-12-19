@@ -10,6 +10,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
+import { Prisma } from '@prisma/client';
 import { JwtAuthGuard } from '../../shared/guards/jwt-auth.guard';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { TenantAuthGuard } from '../auth/tenant-auth.guard';
@@ -39,22 +41,64 @@ export class SystemController {
     private readonly errorDetectionQueue: ErrorDetectionQueue,
     private readonly queueMetrics: QueueMetricsService,
     private readonly authz: AuthorizationService,
+    private readonly config: ConfigService,
   ) {}
 
+  /**
+   * Platform operators are listed in PLATFORM_ADMIN_EMAILS (comma-separated).
+   * Operations that act on, or report across, every tenant are limited to them.
+   */
+  private async assertPlatformAdmin(userId: string, email: string | undefined) {
+    const admins = (this.config.get<string>('PLATFORM_ADMIN_EMAILS') ?? '')
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+    if (!email || !admins.includes(email.toLowerCase())) {
+      throw new ForbiddenException('Platform administrator access required');
+    }
+    // The address must be proven, so nobody can claim an admin email by registering it first.
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email_verified: true } });
+    if (!user?.email_verified) {
+      throw new ForbiddenException('Platform administrator access required');
+    }
+  }
+
+  /** Projects whose health the user may see: one project, or every project in their tenants. */
+  private async visibleProjectIds(userId: string, projectId?: string): Promise<string[]> {
+    if (projectId) {
+      if (!(await this.authz.canViewProject(userId, projectId))) {
+        throw new ForbiddenException('You do not have access to this project');
+      }
+      return [projectId];
+    }
+    const projects = await this.prisma.project.findMany({
+      where: { tenant: { members: { some: { user_id: userId } } } },
+      select: { id: true },
+    });
+    return projects.map((p) => p.id);
+  }
+
   @Get('health')
-  async health() {
-    const providerStats = await this.prisma.$queryRaw<Array<{ provider_id: string; errors: bigint }>>`
-      SELECT pi.provider_id, COUNT(*) as errors
-      FROM "IntegrationDelivery" id
-      JOIN "ProjectIntegration" pi ON id.integration_id = pi.id
-      WHERE id.status = 'dead'
-        AND id.created_at >= NOW() - INTERVAL '1 hour'
-      GROUP BY pi.provider_id
-    `;
+  async health(@CurrentUser('sub') userId: string, @Query('projectId') projectId?: string) {
+    // Integration and channel health is scoped to the caller's projects; only
+    // the aggregate queue depths below are platform-wide.
+    const projectIds = await this.visibleProjectIds(userId, projectId);
+
+    const providerStats = projectIds.length
+      ? await this.prisma.$queryRaw<Array<{ provider_id: string; errors: bigint }>>`
+          SELECT pi.provider_id, COUNT(*) as errors
+          FROM "IntegrationDelivery" id
+          JOIN "ProjectIntegration" pi ON id.integration_id = pi.id
+          WHERE id.status = 'dead'
+            AND id.created_at >= NOW() - INTERVAL '1 hour'
+            AND pi.project_id IN (${Prisma.join(projectIds.map((pid) => Prisma.sql`${pid}::uuid`))})
+          GROUP BY pi.provider_id
+        `
+      : [];
 
     // Fetch Redis cooldown and failure counts for active integrations
     const integrationIds = await this.prisma.projectIntegration.findMany({
-      where: { is_active: true },
+      where: { is_active: true, project_id: { in: projectIds } },
       select: { id: true, provider_id: true },
     });
 
@@ -89,7 +133,7 @@ export class SystemController {
 
     // Notification channel health
     const channelIds = await this.prisma.notificationChannel.findMany({
-      where: { is_active: true },
+      where: { is_active: true, project_id: { in: projectIds } },
       select: { id: true, provider_id: true },
     });
 
@@ -124,7 +168,8 @@ export class SystemController {
   }
 
   @Post('retention/cleanup')
-  async triggerRetentionCleanup() {
+  async triggerRetentionCleanup(@CurrentUser('sub') userId: string, @CurrentUser('email') email: string) {
+    await this.assertPlatformAdmin(userId, email);
     await this.retentionService.runCleanup();
     return { triggered: true };
   }
@@ -213,7 +258,8 @@ export class SystemController {
   }
 
   @Get('metrics')
-  async getMetrics() {
+  async getMetrics(@CurrentUser('sub') userId: string, @CurrentUser('email') email: string) {
+    await this.assertPlatformAdmin(userId, email);
     const stages = ['detection', 'ai_analysis', 'rule_evaluation', 'dispatch'] as const;
     const latency: Record<string, { count: number; avgMs: number; p95Ms: number }> = {};
 
