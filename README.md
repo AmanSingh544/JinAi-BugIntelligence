@@ -205,14 +205,35 @@ npm install
 npm run build        # outputs to extension/dist/
 ```
 
-The extension logs nothing to the page console by default. For troubleshooting, build with verbose `[BugIntel]` logging: `BI_DEBUG=1 npm run build`. Don't ship a debug build to customers: the logs appear in their pages' DevTools.
-
 Then in Chrome:
 1. Go to `chrome://extensions`
 2. Enable **Developer mode** (top right)
 3. Click **Load unpacked** → select the `extension/dist/` folder
 4. Click the Bug Intelligence icon in the toolbar
 5. Paste your API key → click **Start Capture**
+
+#### Debug build (verbose extension logging)
+
+A normal build (`npm run build`) logs nothing to the browser console. When you need to see what the extension is doing (config sync, events buffered and flushed, replay, screenshots), make a debug build. It turns on the `[BugIntel]` log lines.
+
+| Shell | Command (run inside `extension/`) |
+|-------|-----------------------------------|
+| macOS / Linux / Git Bash | `BI_DEBUG=1 npm run build` |
+| Windows PowerShell | `$env:BI_DEBUG=1; npm run build; Remove-Item Env:BI_DEBUG` |
+| Windows Command Prompt | `set BI_DEBUG=1&& npm run build&& set BI_DEBUG=` |
+
+`BI_DEBUG=1 npm run dev` works the same way for the watch build.
+
+After building, click the reload icon on the extension card in `chrome://extensions`, then reload the page you are testing. The logs show up in two places:
+
+- **Page logs** (bridge, config received, replay start): open DevTools on the website being captured → **Console**.
+- **Service worker logs** (config sync, buffering, flushes, uploads): `chrome://extensions` → Bug Intelligence → **Inspect views: service worker** → **Console**.
+
+To go back to a quiet build, run `npm run build` again without `BI_DEBUG` and reload the extension.
+
+> Never ship a debug build to customers. Page logs appear in their websites' DevTools, and the extension's console tracker records them as events.
+
+Only the value `1` turns logging on. Anything else, or not setting it, gives the normal quiet build. Real failures (for example a failed upload) are still reported as warnings in the service worker console in both builds.
 
 ---
 
