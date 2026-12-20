@@ -174,8 +174,11 @@ export class AiAnalysisWorker implements OnModuleInit, OnModuleDestroy {
           return;
         }
 
-        // 4. Check AI cache by fingerprint (still useful for identical stacks)
-        const cacheKey = `${AI_CACHE_PREFIX}${fingerprint}`;
+        // 4. Check AI cache by fingerprint (still useful for identical stacks).
+        // Scoped to the project: the analysis is written from this project's
+        // events (URLs, clicks, API calls), so it must never be reused for
+        // another customer who happens to hit the same error.
+        const cacheKey = `${AI_CACHE_PREFIX}${projectId}:${fingerprint}`;
         const cached = await this.redis.get(cacheKey);
 
         let result: AiAnalysisResult;
@@ -187,7 +190,7 @@ export class AiAnalysisWorker implements OnModuleInit, OnModuleDestroy {
           modelVersion = 'cached';
         } else {
           // Acquire AI-level lock to prevent duplicate LLM calls for identical fingerprints
-          const aiLockKey = `${AI_LOCK_PREFIX}${fingerprint}`;
+          const aiLockKey = `${AI_LOCK_PREFIX}${projectId}:${fingerprint}`;
           const aiLock = await this.redis.set(
             aiLockKey,
             '1',
