@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Bug, TrendingUp, AlertTriangle, Zap, ArrowUpRight, ArrowRight } from 'lucide-react';
@@ -10,7 +10,10 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { formatRelativeTime } from '../lib/utils';
 import { cn } from '../lib/utils';
 
-interface OverviewStats { totalBugs: number; openBugs: number; regressions: number; activeIntegrations: number; }
+interface OverviewStats { totalBugs: number; openBugs: number; newBugs?: number; inTrackerBugs?: number; regressions: number; activeIntegrations: number; }
+
+/** Statuses counted as "Open" on the overview; the Bugs list link uses the same filter. */
+const OPEN_BUG_STATUSES = ['open', 'ai_failed', 'dispatched'];
 interface SeverityItem { severity: string; count: number; }
 interface VolumePoint { date: string; count: number; }
 interface TopCluster { id: string; occurrenceCount: number; bugSummary: string | null; bugSeverity: string | null; }
@@ -56,11 +59,17 @@ export default function OverviewPage() {
     (a, b) => ['critical','high','medium','low','unknown'].indexOf(a.severity) - ['critical','high','medium','low','unknown'].indexOf(b.severity)
   );
 
-  const statCards = [
-    { label: 'Total Bugs', value: stats?.totalBugs ?? 0, icon: <Bug size={14} />, color: 'text-th-accent-3', bg: 'bg-th-accent/10 border-th-accent/20' },
-    { label: 'Open',       value: stats?.openBugs ?? 0,  icon: <AlertTriangle size={14} />, color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20' },
-    { label: 'Regressions', value: stats?.regressions ?? 0, icon: <TrendingUp size={14} />, color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20' },
-    { label: 'Integrations', value: stats?.activeIntegrations ?? 0, icon: <Zap size={14} />, color: 'text-green-400', bg: 'bg-green-500/10 border-green-500/20' },
+  const bugsPath = `/projects/${projectId}/bugs`;
+  const openSplit = stats && stats.newBugs !== undefined && stats.inTrackerBugs !== undefined
+    ? `${stats.newBugs.toLocaleString()} new · ${stats.inTrackerBugs.toLocaleString()} in tracker`
+    : undefined;
+  const statCards: { label: string; value: number; sub?: string; to?: string; title?: string; icon: ReactNode; color: string; bg: string }[] = [
+    { label: 'Total Bugs', value: stats?.totalBugs ?? 0, to: bugsPath, icon: <Bug size={14} />, color: 'text-th-accent-3', bg: 'bg-th-accent/10 border-th-accent/20' },
+    { label: 'Open', value: stats?.openBugs ?? 0, sub: openSplit, to: `${bugsPath}?statuses=${OPEN_BUG_STATUSES.join(',')}`,
+      title: 'Bugs not resolved or ignored, including those already sent to a tracker',
+      icon: <AlertTriangle size={14} />, color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20' },
+    { label: 'Regressions', value: stats?.regressions ?? 0, to: `${bugsPath}?hasRegression=true`, icon: <TrendingUp size={14} />, color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20' },
+    { label: 'Integrations', value: stats?.activeIntegrations ?? 0, to: `/projects/${projectId}/integrations`, icon: <Zap size={14} />, color: 'text-green-400', bg: 'bg-green-500/10 border-green-500/20' },
   ];
 
   return (
@@ -86,16 +95,23 @@ export default function OverviewPage() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.05 }}
-                className="bg-th-surface border border-th rounded-lg p-4"
+                className="h-full"
               >
-                <div className="flex items-center justify-between mb-2">
-                  <div className={cn('w-6 h-6 rounded-md border flex items-center justify-center', s.bg, s.color)}>
-                    {s.icon}
+                <Link
+                  to={s.to ?? '#'}
+                  title={s.title}
+                  className="block h-full bg-th-surface border border-th rounded-lg p-4 hover:border-th-accent/40 transition-colors"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className={cn('w-6 h-6 rounded-md border flex items-center justify-center', s.bg, s.color)}>
+                      {s.icon}
+                    </div>
+                    <ArrowUpRight size={12} className="text-th-3" />
                   </div>
-                  <ArrowUpRight size={12} className="text-th-3" />
-                </div>
-                <div className="text-2xl font-bold text-th tabular-nums">{s.value.toLocaleString()}</div>
-                <div className="text-[11px] text-th-3 mt-0.5">{s.label}</div>
+                  <div className="text-2xl font-bold text-th tabular-nums">{s.value.toLocaleString()}</div>
+                  <div className="text-[11px] text-th-3 mt-0.5">{s.label}</div>
+                  {s.sub && <div className="text-[10px] text-th-3 mt-0.5 tabular-nums">{s.sub}</div>}
+                </Link>
               </motion.div>
             ))}
       </div>

@@ -2,9 +2,21 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { bugVisibilityWhere } from '../../shared/helpers/bug-visibility.helper';
 
+/**
+ * "Open" on the overview means "not fixed yet": everything except resolved and
+ * ignored. Dispatching a bug to a tracker only creates a ticket, so dispatched
+ * bugs still count, shown separately as "in tracker".
+ */
+const NEW_BUG_STATUSES = ['open', 'ai_failed'];
+
 export interface OverviewStats {
   totalBugs: number;
+  /** Bugs that still need fixing: new plus those sent to a tracker (dispatched). */
   openBugs: number;
+  /** Unfixed bugs not yet sent to any tracker (open, or AI analysis failed). */
+  newBugs: number;
+  /** Bugs already dispatched to a tracker but not resolved. */
+  inTrackerBugs: number;
   regressions: number;
   activeIntegrations: number;
 }
@@ -41,17 +53,26 @@ export class DashboardAnalyticsService {
   async getOverview(projectId: string): Promise<OverviewStats> {
     const [
       totalBugs,
-      openBugs,
+      newBugs,
+      inTrackerBugs,
       regressions,
       activeIntegrations,
     ] = await Promise.all([
       this.prisma.bug.count({ where: { project_id: projectId, ...bugVisibilityWhere(false) } }),
-      this.prisma.bug.count({ where: { project_id: projectId, status: 'open', ...bugVisibilityWhere(false) } }),
+      this.prisma.bug.count({ where: { project_id: projectId, status: { in: NEW_BUG_STATUSES }, ...bugVisibilityWhere(false) } }),
+      this.prisma.bug.count({ where: { project_id: projectId, status: 'dispatched', ...bugVisibilityWhere(false) } }),
       this.prisma.bug.count({ where: { project_id: projectId, regression_detected_at: { not: null }, ...bugVisibilityWhere(false) } }),
       this.prisma.projectIntegration.count({ where: { project_id: projectId, is_active: true } }),
     ]);
 
-    return { totalBugs, openBugs, regressions, activeIntegrations };
+    return {
+      totalBugs,
+      openBugs: newBugs + inTrackerBugs,
+      newBugs,
+      inTrackerBugs,
+      regressions,
+      activeIntegrations,
+    };
   }
 
   async getSeverityDistribution(projectId: string): Promise<SeverityDistribution[]> {

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search, RefreshCw, AlertCircle,
@@ -29,18 +29,25 @@ const SORT_OPTIONS = [
 export default function BugsPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const { canResolve, isViewer } = useAuth();
+  // Links such as the Overview "Open" tile pre-set filters via the URL
+  // (?statuses=open,dispatched&hasRegression=true).
+  const [searchParams] = useSearchParams();
+  const initialStatuses = (searchParams.get('statuses') ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter((x) => (STATUSES as readonly string[]).includes(x));
   const [bugs, setBugs] = useState<BugType[]>([]);
   const [search, setSearch] = useState('');
   const [selectedSeverities, setSelectedSeverities] = useState<string[]>([]);
-  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>(initialStatuses);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [assignedToMe, setAssignedToMe] = useState(false);
   const [unassignedOnly, setUnassignedOnly] = useState(false);
-  const [hasRegression, setHasRegression] = useState(false);
+  const [hasRegression, setHasRegression] = useState(searchParams.get('hasRegression') === 'true');
   const [sortIdx, setSortIdx] = useState(0);
   const [includeArchived, setIncludeArchived] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(initialStatuses.length > 0 || searchParams.get('hasRegression') === 'true');
   const [currentUser, setCurrentUser] = useState<{ id: string; email: string } | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
