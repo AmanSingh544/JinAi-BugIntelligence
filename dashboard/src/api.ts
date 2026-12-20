@@ -47,7 +47,10 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   // in the request body, not an expired session, so let the page show it.
   if (res.status === 401 && !PUBLIC_AUTH_PATHS.has(path)) {
     localStorage.removeItem('token');
-    window.location.href = '/login';
+    const here = `${window.location.pathname ?? ''}${window.location.search ?? ''}`;
+    window.location.href = here.startsWith('/invite')
+      ? `/login?next=${encodeURIComponent(here)}`
+      : '/login';
   }
 
   if (!res.ok) {
@@ -116,10 +119,14 @@ export const api = {
 
   projects: {
     list: () => request<Project[]>('/projects'),
-    create: (name: string, allowedOrigins: string[]) =>
+    create: (name: string, allowedOrigins: string[], tenantId?: string) =>
       request<Project & { api_key: string }>('/projects', {
         method: 'POST',
-        body: JSON.stringify({ name, allowed_origins: allowedOrigins }),
+        body: JSON.stringify({
+          name,
+          allowed_origins: allowedOrigins,
+          ...(tenantId ? { tenant_id: tenantId } : {}),
+        }),
       }),
     delete: (id: string) => request<void>(`/projects/${id}`, { method: 'DELETE' }),
   },
@@ -297,6 +304,44 @@ export const api = {
     delete: (id: string) => request<void>(`/notifications/${id}`, { method: 'DELETE' }),
   },
 
+  team: {
+    workspaces: () => request<Workspace[]>('/tenants'),
+    workspace: (tenantId: string) =>
+      request<{ id: string; name: string; role: TenantRole; created_at: string }>(`/tenants/${tenantId}`),
+    rename: (tenantId: string, name: string) =>
+      request<{ id: string; name: string }>(`/tenants/${tenantId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name }),
+      }),
+    members: (tenantId: string) => request<TeamMember[]>(`/tenants/${tenantId}/members`),
+    changeRole: (tenantId: string, userId: string, role: TenantRole) =>
+      request<{ userId: string; role: TenantRole }>(`/tenants/${tenantId}/members/${userId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role }),
+      }),
+    removeMember: (tenantId: string, userId: string) =>
+      request<{ success: boolean }>(`/tenants/${tenantId}/members/${userId}`, { method: 'DELETE' }),
+    invitations: (tenantId: string) => request<PendingInvitation[]>(`/tenants/${tenantId}/invitations`),
+    invite: (tenantId: string, email: string, role: TenantRole) =>
+      request<CreatedInvitation>(`/tenants/${tenantId}/invitations`, {
+        method: 'POST',
+        body: JSON.stringify({ email, role }),
+      }),
+    resendInvitation: (tenantId: string, invitationId: string) =>
+      request<CreatedInvitation>(`/tenants/${tenantId}/invitations/${invitationId}/resend`, { method: 'POST' }),
+    revokeInvitation: (tenantId: string, invitationId: string) =>
+      request<{ success: boolean }>(`/tenants/${tenantId}/invitations/${invitationId}`, { method: 'DELETE' }),
+  },
+
+  invitations: {
+    preview: (token: string) => request<InvitationPreview>(`/invitations/${encodeURIComponent(token)}`),
+    accept: (token: string) =>
+      request<{ tenantId: string; workspaceName: string; role: TenantRole; alreadyMember: boolean; projectIds: string[] }>(
+        `/invitations/${encodeURIComponent(token)}/accept`,
+        { method: 'POST' },
+      ),
+  },
+
   repository: {
     get: (projectId: string) =>
       request<ProjectRepository | null>(`/projects/${projectId}/repository`),
@@ -317,9 +362,58 @@ export const api = {
   },
 };
 
+export type TenantRole = 'owner' | 'admin' | 'developer' | 'viewer';
+
+export interface Workspace {
+  id: string;
+  name: string;
+  role: TenantRole;
+  projectCount: number;
+  memberCount: number;
+}
+
+export interface TeamMember {
+  userId: string;
+  email: string;
+  emailVerified: boolean;
+  role: TenantRole;
+  joinedAt: string;
+}
+
+export interface PendingInvitation {
+  id: string;
+  email: string;
+  role: TenantRole;
+  invitedBy: string | null;
+  createdAt: string;
+  expiresAt: string;
+  expired: boolean;
+}
+
+export interface CreatedInvitation {
+  id: string;
+  email: string;
+  role: TenantRole;
+  expiresAt: string;
+  emailStatus: 'sent' | 'not_configured' | 'failed';
+  inviteUrl: string;
+}
+
+export interface InvitationPreview {
+  workspaceName: string;
+  email: string;
+  role: TenantRole;
+  invitedBy: string | null;
+  expiresAt: string;
+  hasAccount: boolean;
+}
+
 export interface Project {
   id: string;
   name: string;
+  tenant_id?: string;
+  tenant_name?: string | null;
+  role?: TenantRole | null;
   allowed_origins: string[];
   clustering_threshold: number;
   created_at: string;

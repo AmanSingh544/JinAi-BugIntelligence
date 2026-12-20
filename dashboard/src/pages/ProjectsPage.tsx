@@ -12,10 +12,12 @@ import { useAuth } from '../hooks/useAuth';
 
 export default function ProjectsPage() {
   const { theme, toggleTheme } = useTheme();
-  const { user, memberships } = useAuth();
+  const { user, memberships, loading: authLoading } = useAuth();
   // Creating projects is admin/owner only (the API refuses others), so only
   // show the buttons to them.
-  const canCreateProject = memberships.some((m) => m.role === 'owner' || m.role === 'admin');
+  const manageableWorkspaces = memberships.filter((m) => m.role === 'owner' || m.role === 'admin');
+  const canCreateProject = manageableWorkspaces.length > 0;
+  const [workspaceId, setWorkspaceId] = useState('');
   const [projects, setProjects] = useState<Project[]>([]);
   const [name, setName] = useState('');
   const [origins, setOrigins] = useState('');
@@ -29,11 +31,18 @@ export default function ProjectsPage() {
 
   useEffect(() => { void load(); }, []);
 
+  // No projects yet: owners/admins go through onboarding to create the first one;
+  // everyone else sees an explanation instead of a form they can't use.
+  useEffect(() => {
+    if (!loading && !authLoading && !error && projects.length === 0 && canCreateProject) {
+      nav('/onboarding', { replace: true });
+    }
+  }, [loading, authLoading, error, projects.length, canCreateProject, nav]);
+
   async function load() {
     setLoading(true);
     try {
       const list = await api.projects.list();
-      if (list.length === 0) { nav('/onboarding', { replace: true }); return; }
       setProjects(list);
     } catch (err) {
       setError((err as Error).message);
@@ -48,7 +57,8 @@ export default function ProjectsPage() {
     setError('');
     try {
       const allowedOrigins = origins.split(',').map((s) => s.trim()).filter(Boolean);
-      const res = await api.projects.create(name, allowedOrigins);
+      const target = workspaceId || manageableWorkspaces[0]?.tenantId;
+      const res = await api.projects.create(name, allowedOrigins, target);
       setNewKey(res.api_key);
       setName('');
       setOrigins('');
@@ -60,6 +70,22 @@ export default function ProjectsPage() {
       setCreating(false);
     }
   }
+
+  // Group projects by workspace. Workspaces you can manage show even with no
+  // projects, so you can create the first one there.
+  const groups = (() => {
+    const map = new Map<string, { tenantId: string; name: string; role: string | null; projects: Project[] }>();
+    for (const m of memberships) {
+      map.set(m.tenantId, { tenantId: m.tenantId, name: m.tenantName ?? 'Workspace', role: m.role, projects: [] });
+    }
+    for (const p of projects) {
+      const key = p.tenant_id ?? 'default';
+      if (!map.has(key)) map.set(key, { tenantId: key, name: p.tenant_name ?? 'Workspace', role: p.role ?? null, projects: [] });
+      map.get(key)!.projects.push(p);
+    }
+    return [...map.values()].filter((g) => g.projects.length > 0 || g.role === 'owner' || g.role === 'admin');
+  })();
+  const showGroupHeaders = groups.length > 1;
 
   function copyKey() {
     void navigator.clipboard.writeText(newKey);
@@ -184,6 +210,21 @@ export default function ProjectsPage() {
                         autoFocus
                       />
                     </div>
+                    {manageableWorkspaces.length > 1 && (
+                      <div>
+                        <label htmlFor="project-workspace" className="text-xs font-medium text-th-2 block mb-1.5">Workspace</label>
+                        <select
+                          id="project-workspace"
+                          value={workspaceId || manageableWorkspaces[0].tenantId}
+                          onChange={(e) => setWorkspaceId(e.target.value)}
+                          className="w-full h-9 bg-th-surface-2 border border-th rounded-md px-2 text-xs text-th-2"
+                        >
+                          {manageableWorkspaces.map((m) => (
+                            <option key={m.tenantId} value={m.tenantId}>{m.tenantName ?? 'Workspace'}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
                     <div>
                       <label className="text-xs font-medium text-th-2 block mb-1.5">
                         Allowed origins <span className="text-th-3">(optional)</span>
@@ -226,46 +267,68 @@ export default function ProjectsPage() {
             ))}
           </div>
         ) : (
-          <motion.div
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
-            initial="hidden"
-            animate="visible"
-            variants={{ visible: { transition: { staggerChildren: 0.05 } } }}
-          >
-            {projects.map((p) => (
-              <motion.div
-                key={p.id}
-                variants={{ hidden: { opacity: 0, y: 8 }, visible: { opacity: 1, y: 0 } }}
-              >
-                <Link
-                  to={`/projects/${p.id}/overview`}
-                  className="group block bg-th-surface border border-th rounded-lg p-5 hover:border-th-card-hov hover:bg-th-surface-2 transition-all duration-150"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="w-8 h-8 rounded-lg bg-th-accent/10 border border-th-accent/20 flex items-center justify-center">
-                      <FolderOpen size={14} className="text-th-accent-3" />
-                    </div>
-                    <ChevronRight size={14} className="text-th-3 group-hover:text-th-2 transition-colors duration-150 mt-0.5" />
+          <div className="space-y-8">
+            {projects.length === 0 && !canCreateProject && (
+              <div className="rounded-lg border border-th bg-th-surface p-6 text-sm text-th-2">
+                <div className="font-semibold text-th mb-1">No projects yet</div>
+                <p className="text-xs text-th-3">
+                  You're not a member of any workspace with projects. Ask a workspace admin to invite you, then open the link in the invitation email.
+                </p>
+              </div>
+            )}
+            {groups.map((g) => (
+              <section key={g.tenantId}>
+                {showGroupHeaders && (
+                  <div className="flex items-center gap-2 mb-3">
+                    <h2 className="text-xs font-semibold text-th-2 uppercase tracking-wide">{g.name}</h2>
+                    {g.role && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded border border-th text-th-3 capitalize">{g.role}</span>
+                    )}
                   </div>
-                  <div className="font-semibold text-th text-sm mb-1 truncate">{p.name}</div>
-                  <div className="text-[11px] text-th-3">Created {formatDate(p.created_at)}</div>
-                </Link>
-              </motion.div>
-            ))}
+                )}
+                <motion.div
+                  className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+                  initial="hidden"
+                  animate="visible"
+                  variants={{ visible: { transition: { staggerChildren: 0.05 } } }}
+                >
+                  {g.projects.map((p) => (
+                    <motion.div
+                      key={p.id}
+                      variants={{ hidden: { opacity: 0, y: 8 }, visible: { opacity: 1, y: 0 } }}
+                    >
+                      <Link
+                        to={`/projects/${p.id}/overview`}
+                        className="group block bg-th-surface border border-th rounded-lg p-5 hover:border-th-card-hov hover:bg-th-surface-2 transition-all duration-150"
+                      >
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="w-8 h-8 rounded-lg bg-th-accent/10 border border-th-accent/20 flex items-center justify-center">
+                            <FolderOpen size={14} className="text-th-accent-3" />
+                          </div>
+                          <ChevronRight size={14} className="text-th-3 group-hover:text-th-2 transition-colors duration-150 mt-0.5" />
+                        </div>
+                        <div className="font-semibold text-th text-sm mb-1 truncate">{p.name}</div>
+                        <div className="text-[11px] text-th-3">Created {formatDate(p.created_at)}</div>
+                      </Link>
+                    </motion.div>
+                  ))}
 
-            {/* New project card */}
-            {canCreateProject && <motion.div
-              variants={{ hidden: { opacity: 0, y: 8 }, visible: { opacity: 1, y: 0 } }}
-            >
-              <button
-                onClick={() => setShowForm(true)}
-                className="w-full h-full min-h-[112px] border border-dashed border-th rounded-lg flex flex-col items-center justify-center gap-2 text-th-3 hover:text-th-2 hover:border-th-card-hov transition-all duration-150"
-              >
-                <Plus size={16} />
-                <span className="text-xs">New project</span>
-              </button>
-            </motion.div>}
-          </motion.div>
+                  {/* New project card */}
+                  {(g.role === 'owner' || g.role === 'admin') && <motion.div
+                    variants={{ hidden: { opacity: 0, y: 8 }, visible: { opacity: 1, y: 0 } }}
+                  >
+                    <button
+                      onClick={() => { setWorkspaceId(g.tenantId); setShowForm(true); }}
+                      className="w-full h-full min-h-[112px] border border-dashed border-th rounded-lg flex flex-col items-center justify-center gap-2 text-th-3 hover:text-th-2 hover:border-th-card-hov transition-all duration-150"
+                    >
+                      <Plus size={16} />
+                      <span className="text-xs">New project</span>
+                    </button>
+                  </motion.div>}
+                </motion.div>
+              </section>
+            ))}
+          </div>
         )}
       </div>
     </div>

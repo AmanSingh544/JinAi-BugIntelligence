@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff, AlertCircle, ArrowRight, Sun, Moon } from 'lucide-react';
 import { api, apiErrorMessage } from '../api';
 import { JinniLogo } from '../components/JinniLogo';
 import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../hooks/useAuth';
+import { safeNextPath, NEXT_PATH_KEY } from '../lib/nextPath';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api/v1';
 
@@ -13,10 +14,19 @@ export default function LoginPage() {
   const nav = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const { refresh } = useAuth();
-  const [email, setEmail] = useState('');
+  const [params] = useSearchParams();
+  // Where to go after signing in, e.g. back to an invitation. Only same-site paths.
+  const next = safeNextPath(params.get('next'));
+  const [email, setEmail] = useState(() => params.get('email') ?? '');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register'>(() => (params.get('mode') === 'register' ? 'register' : 'login'));
+
+  // OAuth sign-in leaves the page, so remember the destination for when it comes back.
+  useEffect(() => {
+    if (next) sessionStorage.setItem(NEXT_PATH_KEY, next);
+    else sessionStorage.removeItem(NEXT_PATH_KEY);
+  }, [next]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [focused, setFocused] = useState<string | null>(null);
@@ -30,7 +40,8 @@ export default function LoginPage() {
       const res = await fn(email, password);
       localStorage.setItem('token', res.token);
       await refresh();
-      nav(res.needsOnboarding ? '/onboarding' : '/');
+      sessionStorage.removeItem(NEXT_PATH_KEY);
+      nav(next ?? (res.needsOnboarding ? '/onboarding' : '/'));
     } catch (err) {
       const status = Number(/^(\d{3}):/.exec((err as Error).message)?.[1]);
       setError(

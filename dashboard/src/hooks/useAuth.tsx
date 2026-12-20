@@ -3,8 +3,9 @@ import { api } from '../api';
 
 type TenantRole = 'owner' | 'admin' | 'developer' | 'viewer';
 
-interface Membership {
+export interface Membership {
   tenantId: string;
+  tenantName?: string;
   role: TenantRole;
   projectIds: string[];
 }

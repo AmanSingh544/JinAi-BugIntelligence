@@ -9,7 +9,7 @@ import {
   LayoutDashboard, Bug, Layers, GitBranch,
   Puzzle, Shield, Activity, Settings, LogOut,
   Search, X, ChevronRight, BarChart3, Play,
-  Sun, Moon, GripVertical,
+  Sun, Moon, GripVertical, Users,
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { ThemeProvider, useTheme } from './hooks/useTheme';
@@ -36,6 +36,9 @@ import OnboardingPage from './pages/OnboardingPage';
 import ClustersPage from './pages/ClustersPage';
 import PlatformAdminsPage from './pages/PlatformAdminsPage';
 import NotificationBell from './components/NotificationBell';
+import TeamPage from './pages/TeamPage';
+import InvitePage from './pages/InvitePage';
+import { safeNextPath, NEXT_PATH_KEY } from './lib/nextPath';
 import VerifyEmailBanner from './components/VerifyEmailBanner';
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -54,11 +57,17 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 
 function OAuthTokenHandler() {
   const [params] = useSearchParams();
-  const token = params.get('token');
+  const { pathname } = useLocation();
+  // OAuth sign-in lands on "/?token=<jwt>". Other pages use ?token= for their
+  // own one-time tokens (email verification, password reset, invitations), so
+  // only the home page may treat it as a session token.
+  const token = pathname === '/' ? params.get('token') : null;
   useEffect(() => {
     if (token) {
       localStorage.setItem('token', token);
-      window.location.replace('/');
+      const next = safeNextPath(sessionStorage.getItem(NEXT_PATH_KEY));
+      sessionStorage.removeItem(NEXT_PATH_KEY);
+      window.location.replace(next ?? '/');
     }
   }, [token]);
   return null;
@@ -75,6 +84,7 @@ export default function App() {
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/invite" element={<InvitePage />} />
             <Route path="/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
             <Route path="/" element={<RequireAuth><ProjectsPage /></RequireAuth>} />
             <Route path="/platform/admins" element={<RequireAuth><PlatformAdminsPage /></RequireAuth>} />
@@ -89,6 +99,7 @@ export default function App() {
             <Route path="/projects/:projectId/clusters"      element={<RequireAuth><ProjectLayout><ClustersPage /></ProjectLayout></RequireAuth>} />
             <Route path="/projects/:projectId/health"        element={<RequireAuth><ProjectLayout><SystemHealthPage /></ProjectLayout></RequireAuth>} />
             <Route path="/projects/:projectId/activity"      element={<RequireAuth><ProjectLayout><ActivityFeedPage /></ProjectLayout></RequireAuth>} />
+            <Route path="/projects/:projectId/team"          element={<RequireAuth><ProjectLayout><TeamPage /></ProjectLayout></RequireAuth>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
@@ -167,7 +178,20 @@ function ProjectLayout({ children }: { children: React.ReactNode }) {
   const { projectId } = useParams<{ projectId: string }>();
   const location = useLocation();
   const nav = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading, roleFor, refresh } = useAuth();
+
+  // The project isn't in your memberships: maybe it was just created or you
+  // just joined (stale list), so re-check once; if still missing, you have no
+  // access (e.g. you were removed from the workspace).
+  const hasAccess = projectId ? roleFor(projectId) !== undefined : false;
+  const [recheckedFor, setRecheckedFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (authLoading || hasAccess || !projectId || recheckedFor === projectId) return;
+    let cancelled = false;
+    void refresh().finally(() => { if (!cancelled) setRecheckedFor(projectId); });
+    return () => { cancelled = true; };
+  }, [authLoading, hasAccess, projectId, recheckedFor, refresh]);
+  const noAccess = !authLoading && !hasAccess && recheckedFor === projectId;
 
   const handleLogout = useCallback(async () => {
     try { await api.auth.logout(); } catch { /* best-effort server revocation */ }
@@ -231,6 +255,7 @@ function ProjectLayout({ children }: { children: React.ReactNode }) {
     { path: `/projects/${projectId}/rules`,        label: 'Rules',         icon: <Shield size={15} /> },
     { path: `/projects/${projectId}/health`,       label: 'Health',        icon: <Activity size={15} /> },
     { path: `/projects/${projectId}/activity`,     label: 'Activity',      icon: <BarChart3 size={15} /> },
+    { path: `/projects/${projectId}/team`,         label: 'Team',          icon: <Users size={15} /> },
     { path: `/projects/${projectId}/settings`,     label: 'Settings',      icon: <Settings size={15} /> },
   ];
 
@@ -469,7 +494,15 @@ function ProjectLayout({ children }: { children: React.ReactNode }) {
               transition={{ duration: 0.15 }}
               className="h-full"
             >
-              {children}
+              {noAccess ? (
+                <div className="max-w-md mx-auto mt-24 text-center px-6">
+                  <h1 className="text-base font-semibold text-th">You don't have access to this project</h1>
+                  <p className="text-xs text-th-3 mt-2">
+                    It may have been deleted, or you're no longer a member of its workspace. Ask a workspace admin to invite you again.
+                  </p>
+                  <Link to="/" className="inline-block mt-4 text-xs text-th-accent hover:underline">Go to your projects</Link>
+                </div>
+              ) : children}
             </motion.div>
           </AnimatePresence>
         </main>
