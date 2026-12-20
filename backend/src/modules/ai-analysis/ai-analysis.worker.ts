@@ -27,6 +27,8 @@ const CLUSTER_LOCK_PREFIX = 'cluster:lock:';
 const AI_CACHE_TTL = 86400;
 const AI_LOCK_TTL = 120;
 const CLUSTER_LOCK_TTL = 120;
+/** How long to wait for semantic clustering before minting a fingerprint cluster. */
+const SEMANTIC_CLUSTER_WAIT_MS = 8000;
 
 /** Every model in the chain failed with a retryable error (429/5xx/network). */
 class AiTransientFailureError extends Error {
@@ -461,6 +463,17 @@ export class AiAnalysisWorker implements OnModuleInit, OnModuleDestroy {
       return existing.cluster_id;
     }
 
+    // No cluster shares this fingerprint. When embeddings are enabled, give the
+    // semantic clustering step a moment to place the error first: it may join
+    // an existing cluster of a near-identical error (e.g. the same TypeError on
+    // a differently named property). Creating a fingerprint cluster right away
+    // would win that race almost every time and keep similar errors apart.
+    const semanticClusterId = await this.waitForSemanticCluster(errorId);
+    if (semanticClusterId) {
+      this.metrics.clusterAssignmentsTotal.inc({ result: 'existing' });
+      return semanticClusterId;
+    }
+
     this.metrics.clusterAssignmentsTotal.inc({ result: 'new' });
     const result = await this.prisma.$queryRaw<{ id: string }[]>`
       INSERT INTO "ErrorCluster" (id, project_id, occurrence_count, last_seen_at, created_at)
@@ -476,6 +489,29 @@ export class AiAnalysisWorker implements OnModuleInit, OnModuleDestroy {
       });
     }
     return clusterId;
+  }
+
+  /**
+   * Waits briefly for the clustering worker to assign the error a cluster from
+   * its embedding. Returns null at once when embeddings are disabled, or after
+   * the timeout (the caller then creates a fingerprint cluster as before).
+   */
+  private async waitForSemanticCluster(
+    errorId: string,
+    maxWaitMs = SEMANTIC_CLUSTER_WAIT_MS,
+    intervalMs = 250,
+  ): Promise<string | null> {
+    if (!this.config.get<string>('AI_EMBEDDING_MODEL')) return null;
+    const start = Date.now();
+    while (Date.now() - start < maxWaitMs) {
+      const row = await this.prisma.error.findUnique({
+        where: { id: errorId },
+        select: { cluster_id: true },
+      });
+      if (row?.cluster_id) return row.cluster_id;
+      await new Promise((r) => setTimeout(r, intervalMs));
+    }
+    return null;
   }
 
   private async pollForClusterBug(
@@ -581,7 +617,9 @@ export class AiAnalysisWorker implements OnModuleInit, OnModuleDestroy {
         parsed.fixSuggestion ?? 'Investigate the error and stack trace',
       severity,
       confidence:
-        typeof parsed.confidence === 'number' ? parsed.confidence : undefined,
+        typeof parsed.confidence === 'number' && Number.isFinite(parsed.confidence)
+          ? Math.min(Math.max(parsed.confidence, 0), 1)
+          : undefined,
     };
   }
 

@@ -47,7 +47,7 @@ export class ClusteringWorker implements OnModuleInit, OnModuleDestroy {
         this.prisma.project.findUnique({ where: { id: projectId } }),
         this.prisma.error.findUnique({
           where: { id: errorId },
-          select: { cluster_id: true },
+          select: { cluster_id: true, occurrence_count: true },
         }),
       ]);
       if (!project || !error) return;
@@ -88,6 +88,8 @@ export class ClusteringWorker implements OnModuleInit, OnModuleDestroy {
         clusterId = nearest[0].id;
         await this.foldIntoCentroid(clusterId, vector, {
           incrementCount: true,
+          // Count every occurrence already deduplicated into this error
+          incrementBy: Math.max(error.occurrence_count ?? 1, 1),
         });
         this.logger.debug(
           `Assigned error=${errorId} to existing cluster=${clusterId}`,
@@ -95,7 +97,7 @@ export class ClusteringWorker implements OnModuleInit, OnModuleDestroy {
       } else {
         const result = await this.prisma.$queryRaw<{ id: string }[]>`
         INSERT INTO "ErrorCluster" (id, project_id, centroid, occurrence_count, last_seen_at, created_at)
-        VALUES (gen_random_uuid(), ${projectId}::uuid, ${vectorLiteral}::vector, 1, NOW(), NOW())
+        VALUES (gen_random_uuid(), ${projectId}::uuid, ${vectorLiteral}::vector, ${Math.max(error.occurrence_count ?? 1, 1)}, NOW(), NOW())
         RETURNING id
       `;
         clusterId = result[0]?.id ?? '';
@@ -121,7 +123,7 @@ export class ClusteringWorker implements OnModuleInit, OnModuleDestroy {
   private async foldIntoCentroid(
     clusterId: string,
     vector: number[],
-    opts: { incrementCount: boolean },
+    opts: { incrementCount: boolean; incrementBy?: number },
   ) {
     await this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<
@@ -146,7 +148,7 @@ export class ClusteringWorker implements OnModuleInit, OnModuleDestroy {
       if (opts.incrementCount) {
         await tx.$executeRaw`
           UPDATE "ErrorCluster"
-          SET centroid = ${nextLiteral}::vector, occurrence_count = occurrence_count + 1, last_seen_at = NOW()
+          SET centroid = ${nextLiteral}::vector, occurrence_count = occurrence_count + ${opts.incrementBy ?? 1}, last_seen_at = NOW()
           WHERE id = ${clusterId}::uuid
         `;
       } else {

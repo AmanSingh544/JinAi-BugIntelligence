@@ -18,7 +18,7 @@ export class PromptService {
     if (!prompt) {
       return {
         id: 'default',
-        version: 'v1-builtin',
+        version: 'v2-builtin',
         systemPrompt: `You are a senior software engineer analyzing browser errors.
 Analyze the error and surrounding events to produce a structured bug report.
 Respond ONLY with valid JSON matching the exact schema provided — no markdown, no explanation.`,
@@ -58,5 +58,8 @@ Respond with this exact JSON structure:
   "rootCause": "Technical explanation of the root cause",
   "stepsToReproduce": ["Step 1", "Step 2", "Step 3"],
   "fixSuggestion": "Specific actionable fix recommendation",
-  "severity": "low|medium|high|critical"
-}`;
+  "severity": "low|medium|high|critical",
+  "confidence": 0.0
+}
+
+"confidence" is a number from 0 to 1: how sure you are of the root cause given the evidence above (1 = the stack trace and events make it certain, 0.5 = plausible guess, below 0.3 = little evidence).`;
