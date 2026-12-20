@@ -1,5 +1,7 @@
 import {
+  BadRequestException,
   Body,
+  NotFoundException,
   Controller,
   Delete,
   ForbiddenException,
@@ -18,6 +20,7 @@ import type { TenantContext } from '../../shared/tenant/tenant-context';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthorizationService } from '../auth/authorization.service';
+import { RULE_ACTIONS, validateRuleConditions } from './rule-evaluator';
 
 @ApiTags('rules')
 @ApiBearerAuth()
@@ -48,6 +51,10 @@ export class RulesController {
     if (!(await this.authz.canManageProject(userId, projectId))) {
       throw new ForbiddenException('You do not have permission to create rules in this project');
     }
+    if (typeof body.name !== 'string' || body.name.trim() === '') {
+      throw new BadRequestException('name is required');
+    }
+    this.assertValidRule(body.conditions, body.action);
     const rule = await this.prisma.rule.create({
       data: {
         project_id: projectId,
@@ -68,6 +75,25 @@ export class RulesController {
     return rule;
   }
 
+  /** Rule ids are global, so every lookup must also match the project in the URL. */
+  private async findRuleOrThrow(projectId: string, id: string) {
+    const rule = await this.prisma.rule.findFirst({ where: { id, project_id: projectId } });
+    if (!rule) throw new NotFoundException('Rule not found');
+    return rule;
+  }
+
+  private assertValidRule(conditions: unknown, action: unknown, partial = false) {
+    if (!partial || conditions !== undefined) {
+      const reason = validateRuleConditions(conditions);
+      if (reason) throw new BadRequestException(reason);
+    }
+    if (!partial || action !== undefined) {
+      if (typeof action !== 'string' || !(RULE_ACTIONS as readonly string[]).includes(action)) {
+        throw new BadRequestException(`action must be one of ${RULE_ACTIONS.join(', ')}`);
+      }
+    }
+  }
+
   @Get(':id')
   async findOne(@Param('projectId') projectId: string, @Param('id') id: string) {
     return this.prisma.rule.findUnique({ where: { id, project_id: projectId } });
@@ -84,13 +110,17 @@ export class RulesController {
     if (!(await this.authz.canManageProject(userId, projectId))) {
       throw new ForbiddenException('You do not have permission to update rules in this project');
     }
+    if (body.conditions !== undefined || body.action !== undefined) {
+      this.assertValidRule(body.conditions, body.action, true);
+    }
     const data: Record<string, unknown> = {};
     if (body.name !== undefined) data.name = body.name;
     if (body.conditions !== undefined) data.conditions = body.conditions as object;
     if (body.action !== undefined) data.action = body.action;
     if (body.is_active !== undefined) data.is_active = body.is_active;
 
-    const updated = await this.prisma.rule.update({ where: { id }, data });
+    await this.findRuleOrThrow(projectId, id);
+    const updated = await this.prisma.rule.update({ where: { id, project_id: projectId }, data });
     await this.audit.log({
       tenantId: tenant.tenantId,
       actorId: userId,
@@ -112,7 +142,8 @@ export class RulesController {
     if (!(await this.authz.canManageProject(userId, projectId))) {
       throw new ForbiddenException('You do not have permission to delete rules in this project');
     }
-    await this.prisma.rule.delete({ where: { id } });
+    await this.findRuleOrThrow(projectId, id);
+    await this.prisma.rule.delete({ where: { id, project_id: projectId } });
     await this.audit.log({
       tenantId: tenant.tenantId,
       actorId: userId,
@@ -134,10 +165,9 @@ export class RulesController {
     if (!(await this.authz.canManageProject(userId, projectId))) {
       throw new ForbiddenException('You do not have permission to toggle rules in this project');
     }
-    const rule = await this.prisma.rule.findUnique({ where: { id } });
-    if (!rule) return { error: 'Rule not found' };
+    const rule = await this.findRuleOrThrow(projectId, id);
     const toggled = await this.prisma.rule.update({
-      where: { id },
+      where: { id, project_id: projectId },
       data: { is_active: !rule.is_active },
     });
     await this.audit.log({
