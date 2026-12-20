@@ -1,4 +1,13 @@
-import { Injectable, ConflictException, UnauthorizedException, BadRequestException, Inject } from '@nestjs/common';
+import {
+  Injectable,
+  ConflictException,
+  UnauthorizedException,
+  BadRequestException,
+  ServiceUnavailableException,
+  Inject,
+  Logger,
+  OnModuleInit,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
@@ -19,14 +28,27 @@ function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
+type MailResult = 'sent' | 'not_configured';
+
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
   ) {}
+
+  onModuleInit() {
+    if (!this.config.get<string>('SMTP_HOST')) {
+      this.logger.warn(
+        'SMTP_HOST is not set: verification and password-reset emails will not be sent. ' +
+          'Set SMTP_HOST (and SMTP_USER/SMTP_PASS if your server needs a login).',
+      );
+    }
+  }
 
   async register(dto: RegisterDto) {
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
@@ -64,8 +86,10 @@ export class AuthService {
       return user;
     });
 
-    // Send verification email (fire and forget)
-    this.sendVerificationEmail(result.email, verificationToken).catch(() => {});
+    // Send verification email without blocking sign-up; failures are logged.
+    this.sendVerificationEmail(result.email, verificationToken).catch((err) =>
+      this.logMailFailure('verification', err),
+    );
 
     return { user: result, token: this.sign(result.id, result.email), needsOnboarding: true };
   }
@@ -108,7 +132,11 @@ export class AuthService {
       },
     });
 
-    await this.sendPasswordResetEmail(user.email, token);
+    // Same response whether or not the send works, so the endpoint never
+    // reveals which emails are registered; failures are logged instead.
+    await this.sendPasswordResetEmail(user.email, token).catch((err) =>
+      this.logMailFailure('password reset', err),
+    );
 
     return { message: 'If this email is registered, you will receive a reset link.' };
   }
@@ -177,7 +205,16 @@ export class AuthService {
       },
     });
 
-    await this.sendVerificationEmail(user.email, token);
+    let result: MailResult;
+    try {
+      result = await this.sendVerificationEmail(user.email, token);
+    } catch (err) {
+      this.logMailFailure('verification', err);
+      throw new ServiceUnavailableException('Could not send the verification email. Please try again later.');
+    }
+    if (result === 'not_configured') {
+      throw new ServiceUnavailableException('Email sending is not configured on this server.');
+    }
 
     return { message: 'Verification email sent' };
   }
@@ -286,22 +323,34 @@ export class AuthService {
 
   private getMailTransporter() {
     const host = this.config.get<string>('SMTP_HOST');
-    const port = this.config.get<number>('SMTP_PORT') ?? 587;
+    if (!host) return null;
+    const port = Number(this.config.get<string | number>('SMTP_PORT') ?? 587) || 587;
     const user = this.config.get<string>('SMTP_USER');
     const pass = this.config.get<string>('SMTP_PASS');
-    if (!host || !user || !pass) return null;
 
     return nodemailer.createTransport({
       host,
       port,
       secure: port === 465,
-      auth: { user, pass },
+      // Servers that accept mail without a login (local relays, Mailpit, some
+      // internal SMTP) work with SMTP_USER/SMTP_PASS left unset.
+      ...(user ? { auth: { user, pass: pass ?? '' } } : {}),
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
     });
   }
 
-  private async sendVerificationEmail(to: string, token: string) {
+  private logMailFailure(kind: string, err: unknown) {
+    const reason = err instanceof Error ? err.message : String(err);
+    this.logger.error(`Failed to send ${kind} email: ${reason}`);
+  }
+
+  private async sendVerificationEmail(to: string, token: string): Promise<MailResult> {
     const transporter = this.getMailTransporter();
-    if (!transporter) return;
+    if (!transporter) {
+      this.logger.warn('Verification email not sent: SMTP_HOST is not set');
+      return 'not_configured';
+    }
 
     const baseUrl = this.config.get<string>('DASHBOARD_URL', 'http://localhost:5173');
     const url = `${baseUrl}/verify-email?token=${token}`;
@@ -313,11 +362,15 @@ export class AuthService {
       text: `Click this link to verify your email: ${url}\n\nThis link expires in 24 hours.`,
       html: `<p>Click <a href="${url}">here</a> to verify your email address.</p><p>This link expires in 24 hours.</p>`,
     });
+    return 'sent';
   }
 
-  private async sendPasswordResetEmail(to: string, token: string) {
+  private async sendPasswordResetEmail(to: string, token: string): Promise<MailResult> {
     const transporter = this.getMailTransporter();
-    if (!transporter) return;
+    if (!transporter) {
+      this.logger.warn('Password reset email not sent: SMTP_HOST is not set');
+      return 'not_configured';
+    }
 
     const baseUrl = this.config.get<string>('DASHBOARD_URL', 'http://localhost:5173');
     const url = `${baseUrl}/reset-password?token=${token}`;
@@ -329,5 +382,6 @@ export class AuthService {
       text: `Click this link to reset your password: ${url}\n\nThis link expires in 1 hour. If you didn't request this, ignore this email.`,
       html: `<p>Click <a href="${url}">here</a> to reset your password.</p><p>This link expires in 1 hour. If you didn't request this, you can safely ignore this email.</p>`,
     });
+    return 'sent';
   }
 }

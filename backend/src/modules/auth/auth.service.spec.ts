@@ -1,11 +1,24 @@
 import { Test } from '@nestjs/testing';
-import { ConflictException, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import {
+  ConflictException,
+  UnauthorizedException,
+  BadRequestException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { REDIS_CLIENT } from '../../shared/redis/redis.provider';
 import { TenantRole } from '@prisma/client';
+import * as nodemailer from 'nodemailer';
+
+jest.mock('nodemailer', () => ({ createTransport: jest.fn() }));
+const createTransport = nodemailer.createTransport as unknown as jest.Mock;
+const sendMail = jest.fn();
+
+// Per-test SMTP settings read by the mocked ConfigService.
+let smtpEnv: Record<string, string | undefined> = {};
 
 const mockPrisma = () => ({
   user: {
@@ -38,6 +51,7 @@ const mockConfig = () => ({
   get: jest.fn().mockImplementation((key: string, def?: any) => {
     if (key === 'JWT_SECRET') return 'test-secret';
     if (key === 'JWT_EXPIRATION') return '15m';
+    if (key in smtpEnv) return smtpEnv[key] ?? def;
     return def;
   }),
 });
@@ -54,6 +68,9 @@ describe('AuthService', () => {
   let redis: ReturnType<typeof mockRedis>;
 
   beforeEach(async () => {
+    smtpEnv = {};
+    sendMail.mockReset().mockResolvedValue({});
+    createTransport.mockReset().mockReturnValue({ sendMail });
     const module = await Test.createTestingModule({
       providers: [
         AuthService,
@@ -248,6 +265,7 @@ describe('AuthService', () => {
     });
 
     it('generates new token when not verified', async () => {
+      smtpEnv = { SMTP_HOST: 'smtp.example.com' };
       prisma.user.findUnique.mockResolvedValue({
         id: 'u1',
         email: 'test@example.com',
@@ -407,6 +425,97 @@ describe('AuthService', () => {
         }),
       }));
       expect(result.id).toBe('u2');
+    });
+  });
+
+  describe('auth emails (SMTP)', () => {
+    const unverified = {
+      id: 'u1',
+      email: 'test@example.com',
+      email_verified: false,
+    };
+
+    it('sends without a login when SMTP_USER/SMTP_PASS are unset', async () => {
+      smtpEnv = { SMTP_HOST: 'mail.internal', SMTP_PORT: '1025' };
+      prisma.user.findUnique.mockResolvedValue(unverified);
+      prisma.user.update.mockResolvedValue({});
+
+      await service.resendVerification('u1');
+
+      const opts = createTransport.mock.calls[0][0];
+      expect(opts).toMatchObject({
+        host: 'mail.internal',
+        port: 1025,
+        secure: false,
+      });
+      expect(opts.auth).toBeUndefined();
+      expect(sendMail).toHaveBeenCalledWith(
+        expect.objectContaining({ to: 'test@example.com' }),
+      );
+    });
+
+    it('uses SMTP_USER/SMTP_PASS when set', async () => {
+      smtpEnv = {
+        SMTP_HOST: 'smtp.example.com',
+        SMTP_USER: 'u',
+        SMTP_PASS: 'p',
+      };
+      prisma.user.findUnique.mockResolvedValue(unverified);
+      prisma.user.update.mockResolvedValue({});
+
+      await service.resendVerification('u1');
+
+      expect(createTransport.mock.calls[0][0].auth).toEqual({
+        user: 'u',
+        pass: 'p',
+      });
+    });
+
+    it('resend reports 503 when SMTP is not configured instead of claiming success', async () => {
+      prisma.user.findUnique.mockResolvedValue(unverified);
+      prisma.user.update.mockResolvedValue({});
+
+      await expect(service.resendVerification('u1')).rejects.toBeInstanceOf(
+        ServiceUnavailableException,
+      );
+      expect(createTransport).not.toHaveBeenCalled();
+    });
+
+    it('resend reports 503 and logs when the send fails', async () => {
+      smtpEnv = { SMTP_HOST: 'smtp.example.com' };
+      sendMail.mockRejectedValue(new Error('connect ECONNREFUSED'));
+      prisma.user.findUnique.mockResolvedValue(unverified);
+      prisma.user.update.mockResolvedValue({});
+      const logSpy = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation(() => undefined);
+
+      await expect(service.resendVerification('u1')).rejects.toBeInstanceOf(
+        ServiceUnavailableException,
+      );
+      expect(logSpy).toHaveBeenCalledWith(
+        expect.stringContaining('ECONNREFUSED'),
+      );
+    });
+
+    it('forgot password keeps the generic answer and logs when the send fails', async () => {
+      smtpEnv = { SMTP_HOST: 'smtp.example.com' };
+      sendMail.mockRejectedValue(new Error('auth failed'));
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'test@example.com',
+      });
+      prisma.user.update.mockResolvedValue({});
+      const logSpy = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation(() => undefined);
+
+      const result = await service.forgotPassword('test@example.com');
+
+      expect(result.message).toContain('If this email is registered');
+      expect(logSpy).toHaveBeenCalledWith(
+        expect.stringContaining('password reset'),
+      );
     });
   });
 });

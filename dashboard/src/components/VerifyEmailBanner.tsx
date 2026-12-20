@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Mail, CheckCircle2 } from 'lucide-react';
-import { api } from '../api';
+import { api, apiErrorMessage } from '../api';
 import { useAuth } from '../hooks/useAuth';
 
 export default function VerifyEmailBanner({ inline = false }: { inline?: boolean }) {
@@ -9,6 +9,7 @@ export default function VerifyEmailBanner({ inline = false }: { inline?: boolean
   const [dismissed, setDismissed] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     setDismissed(sessionStorage.getItem('verify-banner-dismissed') === '1');
@@ -18,6 +19,7 @@ export default function VerifyEmailBanner({ inline = false }: { inline?: boolean
 
   const handleResend = async () => {
     setSending(true);
+    setError('');
     try {
       await api.auth.resendVerification();
       setSent(true);
@@ -25,7 +27,9 @@ export default function VerifyEmailBanner({ inline = false }: { inline?: boolean
         sessionStorage.setItem('verify-banner-dismissed', '1');
         setDismissed(true);
       }, 3000);
-    } catch { /* ignore */ }
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not send the email. Please try again later.'));
+    }
     finally { setSending(false); }
   };
 
@@ -47,6 +51,7 @@ export default function VerifyEmailBanner({ inline = false }: { inline?: boolean
             {sending ? 'Sending…' : 'Resend'}
           </button>
         )}
+        {error && <span role="alert" className="text-red-400">{error}</span>}
       </div>
     );
   }
@@ -75,6 +80,7 @@ export default function VerifyEmailBanner({ inline = false }: { inline?: boolean
               {sending ? 'Sending…' : 'Resend email'}
             </button>
           )}
+          {error && <span role="alert" className="text-red-400">{error}</span>}
         </div>
       </motion.div>
     </AnimatePresence>
