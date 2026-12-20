@@ -205,6 +205,8 @@ npm install
 npm run build        # outputs to extension/dist/
 ```
 
+The extension logs nothing to the page console by default. For troubleshooting, build with verbose `[BugIntel]` logging: `BI_DEBUG=1 npm run build`. Don't ship a debug build to customers: the logs appear in their pages' DevTools.
+
 Then in Chrome:
 1. Go to `chrome://extensions`
 2. Enable **Developer mode** (top right)
@@ -410,6 +412,7 @@ Example rule (create via DB or future Rules API):
 | `AI_TIMEOUT_MS` | ❌ | Per-request AI timeout before moving to the next model (default `30000`) |
 | `PORT` | ❌ | Backend port (default: 4000) |
 | `PLATFORM_ADMIN_EMAILS` | ❌ | Comma-separated emails that become the first platform admins during initial setup (ignored afterwards; admins are then managed in the app). See [Platform administrators](#platform-administrators) |
+| `METRICS_TOKEN` | ❌ | Bearer token for `GET /api/v1/metrics`. Unset: only direct private-network requests (local Prometheus) can read metrics |
 
 ---
 
@@ -465,13 +468,20 @@ This starts:
 
 ### 4. If targets are down in Prometheus
 
-Check that your backend is actually exposing metrics. Open this in your browser:
+Check that your backend is actually exposing metrics. From the machine running the backend:
 
 ```
-http://localhost:4000/metrics
+curl http://localhost:4000/api/v1/metrics
 ```
 
-If that page is blank or errors out, the backend metrics endpoint isn't running, and Prometheus will show the target as `DOWN`.
+If that errors out, the backend metrics endpoint isn't running, and Prometheus will show the target as `DOWN`.
+
+**Who can read `/api/v1/metrics`:**
+
+- **`METRICS_TOKEN` not set (default):** only direct requests from the same machine or a private network, such as the Prometheus container in `docker-compose.yml`. Requests that pass through a reverse proxy or load balancer (they carry `X-Forwarded-For`) get 403, so the endpoint is never public by accident.
+- **`METRICS_TOKEN` set:** every request must send `Authorization: Bearer <token>`, from anywhere. Use this when Prometheus scrapes from another network or through a proxy, and uncomment the `authorization` block in `prometheus.yml`.
+
+Requests are labelled by route template (e.g. `/api/v1/projects/:projectId/bugs`); URLs that match no route share the label `unmatched`.
 
 ---
 

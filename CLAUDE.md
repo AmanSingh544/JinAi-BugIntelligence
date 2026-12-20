@@ -53,6 +53,7 @@ npm run preview        # Preview production build
 npm run dev            # Vite watch build (load dist/ in Chrome)
 npm run build          # Production build
 npm run typecheck      # TypeScript check without emit
+BI_DEBUG=1 npm run build  # build with verbose [BugIntel] console logging (off by default)
 ```
 
 ## Backend Architecture
@@ -79,6 +80,7 @@ Queue payloads are lightweight (IDs + fingerprint only); workers fetch full cont
 - **Extension**: `X-API-Key` header. Raw key shown once; SHA-256 hash stored in DB. Format: `bi_live_{64 hex chars}`
 - Guards: `JwtAuthGuard`, `ApiKeyGuard` in `backend/src/shared/guards/`
 - **Platform admins**: cross-tenant endpoints (`POST /system/retention/cleanup`, `GET /system/metrics`, `/platform/*`) use `PlatformAdminGuard`, which requires `User.is_platform_admin` plus a verified email, checked in the DB on every request. Admins are managed via `/platform/admins` (last admin can't be removed; changes logged in `PlatformAuditLog`). `PLATFORM_ADMIN_EMAILS` only bootstraps the first admin(s) during initial setup; see README → Platform administrators
+- **Metrics**: `GET /api/v1/metrics` (Prometheus) uses `MetricsAccessGuard`: `METRICS_TOKEN` bearer if set, otherwise direct private-network requests only
 - **Login rate limit**: 5 failed logins per account or 20 per IP in 15 minutes → 429 (`AuthRateLimitService`)
 
 ### Integration Provider Pattern
@@ -114,6 +116,7 @@ AI_API_KEY="sk-..."
 AI_MODELS="claude-haiku-4-5-20251001"
 MERIDIAN_BASE_URL="http://localhost:3000"
 PLATFORM_ADMIN_EMAILS=""   # bootstraps the first platform admin(s); ignored once admins are managed in the app
+METRICS_TOKEN=""          # optional; without it /api/v1/metrics only answers private-network requests
 ```
 
 Copy `backend/.env.example` as the starting point.
