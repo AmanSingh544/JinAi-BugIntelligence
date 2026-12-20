@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { BugsController } from './bugs.controller';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { AuthorizationService } from '../auth/authorization.service';
@@ -349,6 +349,8 @@ describe('BugsController', () => {
 
   describe('bulkUpdateStatus', () => {
     it('updates multiple bugs and audits each', async () => {
+      prisma.bug.findMany.mockResolvedValue([{ id: 'b1' }, { id: 'b2' }]);
+      authz.canResolveBug.mockResolvedValue(true);
       prisma.$transaction.mockResolvedValue([{ id: 'b1' }, { id: 'b2' }]);
 
       const result = await controller.bulkUpdateStatus('p1', { bugIds: ['b1', 'b2'], status: 'ignored' }, 'u1', { tenantId: 't1' } as any);
@@ -356,6 +358,26 @@ describe('BugsController', () => {
       expect(result.updated).toBe(2);
       expect(audit.log).toHaveBeenCalledTimes(2);
       expect(sse.broadcast).toHaveBeenCalledTimes(2);
+    });
+
+    it('refuses roles that cannot change status (viewer)', async () => {
+      prisma.bug.findMany.mockResolvedValue([{ id: 'b1' }]);
+      authz.canResolveBug.mockResolvedValue(false);
+
+      await expect(
+        controller.bulkUpdateStatus('p1', { bugIds: ['b1'], status: 'ignored' }, 'u1', { tenantId: 't1' } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when any bug is not in this project', async () => {
+      prisma.bug.findMany.mockResolvedValue([{ id: 'b1' }]);
+      authz.canResolveBug.mockResolvedValue(true);
+
+      await expect(
+        controller.bulkUpdateStatus('p1', { bugIds: ['b1', 'other-project-bug'], status: 'ignored' }, 'u1', { tenantId: 't1' } as any),
+      ).rejects.toThrow(NotFoundException);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
   });
 

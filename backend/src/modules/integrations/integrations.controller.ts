@@ -79,9 +79,15 @@ export class IntegrationsController {
 
   @Post(':id/validate')
   async validate(
+    @CurrentUser('sub') userId: string,
     @Param('projectId') projectId: string,
     @Param('id') id: string,
   ) {
+    // Validation calls the tracker with the stored credentials, so it needs
+    // the same role as adding an integration (developer and above).
+    if (!(await this.authz.canCreateIntegration(userId, projectId))) {
+      throw new ForbiddenException('You do not have permission to test integrations in this project');
+    }
     const integration = await this.prisma.projectIntegration.findUnique({ where: { id, project_id: projectId } });
     if (!integration) return { valid: false, error: 'Integration not found' };
 

@@ -19,6 +19,8 @@ import { cn, formatRelativeTime } from '../lib/utils';
 
 const SEVERITIES = ['critical', 'high', 'medium', 'low'] as const;
 const STATUSES = ['open', 'dispatched', 'resolved', 'ignored', 'ai_failed'] as const;
+// Statuses a person can set (ai_failed is only set by the analysis pipeline).
+const BULK_STATUSES = ['open', 'dispatched', 'resolved', 'ignored'] as const;
 const SORT_OPTIONS = [
   { label: 'Newest first', by: 'created_at', order: 'desc' },
   { label: 'Oldest first', by: 'created_at', order: 'asc' },
@@ -323,7 +325,7 @@ export default function BugsPage() {
             </span>
             <div className="flex items-center gap-2 ml-auto">
               <Select value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value)} className="w-32 h-7 text-xs">
-                {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                {BULK_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
               </Select>
               <Button size="sm" onClick={applyBulk} loading={bulkLoading}>Apply</Button>
               <Button size="sm" variant="ghost" onClick={() => setSelectedBugs(new Set())}>

@@ -19,7 +19,7 @@ import { existsSync } from 'fs';
 import { basename, resolve } from 'path';
 import { PaginatedResult } from '../../shared/dto/pagination.dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsArray, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import type { Prisma } from '@prisma/client';
 import { JwtAuthGuard } from '../../shared/guards/jwt-auth.guard';
 import { TenantAuthGuard } from '../auth/tenant-auth.guard';
@@ -56,8 +56,21 @@ interface ClusterMember {
   errorMessage: string;
 }
 
+const SETTABLE_STATUSES = ['open', 'dispatched', 'resolved', 'ignored'];
+
 class UpdateStatusDto {
-  @IsIn(['open', 'dispatched', 'resolved', 'ignored'])
+  @IsIn(SETTABLE_STATUSES)
+  status!: string;
+}
+
+class BulkStatusDto {
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(500)
+  @IsUUID('all', { each: true })
+  bugIds!: string[];
+
+  @IsIn(SETTABLE_STATUSES)
   status!: string;
 }
 
@@ -404,6 +417,10 @@ export class BugsController {
       where: { id: bugId, project_id: projectId },
     });
     if (!bug) throw new NotFoundException('Bug not found');
+    // Same bar as changing a bug's status: viewers can't send bugs to trackers.
+    if (!(await this.authz.canResolveBug(userId, bugId))) {
+      throw new ForbiddenException('You do not have permission to dispatch this bug');
+    }
 
     const integrations = await this.prisma.projectIntegration.findMany({
       where: { project_id: projectId, is_active: true },
@@ -551,10 +568,23 @@ export class BugsController {
   @Post('bulk-status')
   async bulkUpdateStatus(
     @Param('projectId') projectId: string,
-    @Body() dto: { bugIds: string[]; status: string },
+    @Body() dto: BulkStatusDto,
     @CurrentUser('sub') userId: string,
     @CurrentTenant() tenant: TenantContext,
   ) {
+    const bugIds = [...new Set(dto.bugIds)];
+    const found = await this.prisma.bug.findMany({
+      where: { id: { in: bugIds }, project_id: projectId, archived_at: null },
+      select: { id: true },
+    });
+    if (found.length !== bugIds.length) {
+      throw new NotFoundException('Some bugs were not found in this project');
+    }
+    // Same permission as the single-bug status change (developer and above).
+    if (!(await this.authz.canResolveBug(userId, bugIds[0]))) {
+      throw new ForbiddenException("You do not have permission to change these bugs' status");
+    }
+    dto = { ...dto, bugIds };
     const results = await this.prisma.$transaction(
       dto.bugIds.map((bugId) =>
         this.prisma.bug.update({
@@ -579,6 +609,7 @@ export class BugsController {
         },
         { tenantId: tenant.tenantId },
       );
+      if (dto.status === 'resolved') void this.closeOpenAutofixPr(bugId);
     }
     return { updated: results.length };
   }
