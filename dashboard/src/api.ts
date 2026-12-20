@@ -452,6 +452,8 @@ export interface Bug {
 }
 
 export interface BugDetail extends Bug {
+  /** Sent to a tracker at some point: the text can no longer be edited. */
+  textLocked?: boolean;
   rootCause: string;
   stepsToReproduce: string[];
   fixSuggestion: string;
@@ -626,6 +628,7 @@ interface RawBug {
 }
 
 interface RawBugDetail extends RawBug {
+  textLocked?: boolean;
   root_cause: string;
   steps_to_reproduce: string[];
   fix_suggestion: string;
@@ -715,6 +718,7 @@ function mapBugDetail(r: RawBugDetail): BugDetail {
     fixStatus: r.fix_status,
     error: r.error,
     cluster: r.cluster,
+    textLocked: r.textLocked === true,
   };
 }
 

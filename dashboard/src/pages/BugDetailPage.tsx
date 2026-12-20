@@ -7,7 +7,7 @@ import {
   MessageSquare, Layers, Copy, Check, ExternalLink, Sparkles,
   Wrench, GitPullRequest, XCircle, RefreshCw, Pencil,
 } from 'lucide-react';
-import { api, type BugDetail, type SimilarBug, type ClusterMember, type ChatMessage, type FixAttempt } from '../api';
+import { api, apiErrorMessage, type BugDetail, type SimilarBug, type ClusterMember, type ChatMessage, type FixAttempt } from '../api';
 import { useAuth } from '../hooks/useAuth';
 import SessionTimeline from '../components/SessionTimeline';
 import rrwebPlayer from 'rrweb-player';
@@ -199,7 +199,9 @@ export default function BugDetailPage() {
   const { projectId, bugId } = useParams<{ projectId: string; bugId: string }>();
   const { canManage, canAssign, canResolve } = useAuth();
   const [bug, setBug] = useState<BugDetail | null>(null);
+  // Load failure replaces the page; a failed action shows a banner and keeps it.
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [updating, setUpdating] = useState(false);
   const [replayEvents, setReplayEvents] = useState<unknown[] | null>(null);
   const [loadingReplay, setLoadingReplay] = useState(false);
@@ -258,7 +260,7 @@ export default function BugDetailPage() {
       await api.bugs.fixAttempts.trigger(projectId, bugId, true);
       const r = await api.bugs.fixAttempts.list(projectId, bugId);
       setFixAttempts(r.attempts);
-    } catch (err) { setError((err as Error).message); }
+    } catch (err) { setActionError(apiErrorMessage(err)); }
     finally { setTriggeringFix(false); }
   }
 
@@ -268,7 +270,7 @@ export default function BugDetailPage() {
       await api.bugs.fixAttempts.cancel(projectId, bugId, attemptId);
       const r = await api.bugs.fixAttempts.list(projectId, bugId);
       setFixAttempts(r.attempts);
-    } catch (err) { setError((err as Error).message); }
+    } catch (err) { setActionError(apiErrorMessage(err)); }
   }
 
   useEffect(() => {
@@ -293,7 +295,7 @@ export default function BugDetailPage() {
     try {
       await api.bugs.updateStatus(projectId, bugId, status);
       setBug((b) => b ? { ...b, status } : b);
-    } catch (err) { setError((err as Error).message); }
+    } catch (err) { setActionError(apiErrorMessage(err)); }
     finally { setUpdating(false); }
   }
 
@@ -305,7 +307,7 @@ export default function BugDetailPage() {
       fixSuggestion: bug.fixSuggestion ?? '',
       steps: bug.stepsToReproduce.join('\n'),
     });
-    setError('');
+    setActionError('');
     setEditing(true);
   }
 
@@ -322,7 +324,7 @@ export default function BugDetailPage() {
       const fresh = await api.bugs.get(projectId, bugId);
       setBug(fresh);
       setEditing(false);
-    } catch (err) { setError((err as Error).message); }
+    } catch (err) { setActionError(apiErrorMessage(err)); }
     finally { setSavingEdit(false); }
   }
 
@@ -377,6 +379,13 @@ export default function BugDetailPage() {
         <ChevronRight size={10} className="text-th-3" />
         <span className="text-th-3 truncate max-w-xs">{bug.summary}</span>
       </motion.div>
+
+      {actionError && (
+        <div role="alert" className="flex items-start justify-between gap-3 text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-md px-3 py-2">
+          <span>{actionError}</span>
+          <button type="button" aria-label="Dismiss" onClick={() => setActionError('')} className="text-red-400/70 hover:text-red-400">×</button>
+        </div>
+      )}
 
       {/* ── Header card ── */}
       <FadeUp delay={0}>
@@ -463,7 +472,7 @@ export default function BugDetailPage() {
                 </Button>
               </>
             )}
-            {!editing && projectId && canResolve(projectId) && bug.status !== 'dispatched' && (
+            {!editing && projectId && canResolve(projectId) && !bug.textLocked && bug.status !== 'dispatched' && (
               <Button size="sm" variant="secondary" onClick={startEdit}>
                 <Pencil size={12} /> Edit
               </Button>
@@ -494,7 +503,7 @@ export default function BugDetailPage() {
                   try {
                     const updated = await api.bugs.assign(projectId, bugId, currentUser.id);
                     setBug((b) => b ? { ...b, assignee: updated.assignee } : b);
-                  } catch (err) { setError((err as Error).message); }
+                  } catch (err) { setActionError(apiErrorMessage(err)); }
                   finally { setUpdating(false); }
                 }}
               >
@@ -512,7 +521,7 @@ export default function BugDetailPage() {
                   try {
                     const updated = await api.bugs.unarchive(projectId, bugId);
                     setBug((b) => b ? { ...b, archivedAt: updated.archivedAt, status: updated.status } : b);
-                  } catch (err) { setError((err as Error).message); }
+                  } catch (err) { setActionError(apiErrorMessage(err)); }
                   finally { setUpdating(false); }
                 }}
               >

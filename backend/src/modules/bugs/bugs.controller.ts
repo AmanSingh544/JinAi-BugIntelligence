@@ -239,11 +239,19 @@ export class BugsController {
             cluster: { select: { id: true, occurrence_count: true } },
           },
         },
+        deliveries: {
+          where: { status: 'success' },
+          select: { id: true },
+          take: 1,
+        },
       },
     });
 
+    const { deliveries, ...rest } = bug;
     return {
-      ...bug,
+      ...rest,
+      // Same rule as PATCH: once sent to a tracker, the text can't be edited.
+      textLocked: bug.status === 'dispatched' || deliveries.length > 0,
       regressionDetectedAt: bug.regression_detected_at,
       assignee: bug.assignee
         ? { id: bug.assignee.id, email: bug.assignee.email }

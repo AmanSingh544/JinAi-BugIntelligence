@@ -188,15 +188,30 @@ describe('BugsController', () => {
           release: { id: 'r2', version: 'v2' },
           cluster: { id: 'c1', occurrence_count: 5 },
         },
+        status: 'open',
+        deliveries: [],
       });
 
       const result = await controller.findOne('p1', 'b1');
 
       expect(result.id).toBe('b1');
+      expect(result.textLocked).toBe(false);
+      expect('deliveries' in result).toBe(false);
       expect(result.assignee?.email).toBe('a@b.com');
       expect(result.regressionRelease?.version).toBe('v1');
       expect(result.cluster?.occurrenceCount).toBe(5);
     });
+  });
+
+  it('marks a bug that was ever sent to a tracker as text-locked', async () => {
+    prisma.bug.findFirstOrThrow.mockResolvedValue({
+      id: 'b2',
+      status: 'resolved',
+      deliveries: [{ id: 'd1' }],
+      error: {},
+    });
+    const result = await controller.findOne('p1', 'b2');
+    expect(result.textLocked).toBe(true);
   });
 
   describe('updateBug', () => {
