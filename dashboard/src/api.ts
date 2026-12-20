@@ -58,6 +58,10 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   // 204 No Content (e.g. DELETE endpoints) has no body to parse.
   if (res.status === 204) return undefined as T;
 
+  // A handler that returns null (e.g. "no repository connected") sends an
+  // empty 200 body, which res.json() would reject.
+  if (res.headers?.get('content-length') === '0') return null as T;
+
   return res.json() as Promise<T>;
 }
 
@@ -295,7 +299,7 @@ export const api = {
 
   repository: {
     get: (projectId: string) =>
-      request<ProjectRepository>(`/projects/${projectId}/repository`),
+      request<ProjectRepository | null>(`/projects/${projectId}/repository`),
     connect: (projectId: string, dto: ConnectRepositoryDto) =>
       request<ProjectRepository>(`/projects/${projectId}/repository`, {
         method: 'POST',

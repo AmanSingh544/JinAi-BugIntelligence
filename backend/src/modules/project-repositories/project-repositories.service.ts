@@ -38,12 +38,11 @@ export class ProjectRepositoriesService {
     });
   }
 
+  /** The connected repository, or null when none is connected (not an error). */
   async findOne(projectId: string) {
-    const repo = await this.prisma.projectRepository.findUnique({
+    return this.prisma.projectRepository.findUnique({
       where: { project_id: projectId },
     });
-    if (!repo) throw new NotFoundException('No repository connected to this project');
-    return repo;
   }
 
   async update(projectId: string, dto: UpdateRepositoryDto) {

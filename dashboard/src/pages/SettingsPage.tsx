@@ -92,7 +92,7 @@ export default function SettingsPage() {
     try {
       const r = await api.repository.get(projectId);
       setRepo(r);
-      setRepoForm({
+      if (r) setRepoForm({
         github_owner: r.github_owner,
         github_repo: r.github_repo,
         default_branch: r.default_branch,

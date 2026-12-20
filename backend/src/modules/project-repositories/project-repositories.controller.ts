@@ -22,7 +22,10 @@ export class ProjectRepositoriesController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get connected repository config' })
+  @ApiOperation({
+    summary: 'Get connected repository config',
+    description: 'Returns null (200) when no repository is connected.',
+  })
   findOne(@Param('projectId') projectId: string) {
     return this.service.findOne(projectId);
   }
