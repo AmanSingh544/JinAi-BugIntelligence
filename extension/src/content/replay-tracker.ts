@@ -1,5 +1,6 @@
 import { record } from 'rrweb';
 import { sendEvent, getSessionId } from './shared';
+import { debugLog } from '../shared/debug';
 
 const POST_ERROR_RECORD_MS = 5000;
 // rrweb re-takes a full snapshot every N events ("checkout"). We keep the
@@ -18,7 +19,7 @@ export function setReplayEnabled(enabled: boolean) {
 }
 
 export function startReplayRecording() {
-  console.log('[BugIntel] startReplayRecording called, recording=', recording, 'enabled=', _replayEnabled);
+  debugLog('[BugIntel] startReplayRecording called, recording=', recording, 'enabled=', _replayEnabled);
   if (recording) return;
   if (!_replayEnabled) return;
 

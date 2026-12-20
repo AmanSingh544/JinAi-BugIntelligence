@@ -1,3 +1,4 @@
+import { debugLog } from './debug';
 export interface SdkConfig {
   version: number;
   environment: string;
@@ -91,9 +92,9 @@ export async function syncRuntimeConfig(
   ingestUrl: string,
   envName?: string,
 ): Promise<void> {
-  console.log('[BugIntel] syncRuntimeConfig fetching from', ingestUrl.replace('/ingest/batch', '/sdk/config'));
+  debugLog('[BugIntel] syncRuntimeConfig fetching from', ingestUrl.replace('/ingest/batch', '/sdk/config'));
   const fresh = await fetchRuntimeConfig(apiKey, ingestUrl, envName);
-  console.log('[BugIntel] syncRuntimeConfig result:', fresh ? `replayEnabled=${fresh.replayEnabled}` : 'null (fetch failed)');
+  debugLog('[BugIntel] syncRuntimeConfig result:', fresh ? `replayEnabled=${fresh.replayEnabled}` : 'null (fetch failed)');
   if (!fresh) return;
 
   await saveRuntimeConfig(fresh);

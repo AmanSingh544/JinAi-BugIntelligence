@@ -1,6 +1,7 @@
 import type { ClickEvent, NavigationEvent, InputEvent } from '../shared/types';
 import { generateId, getSessionId, sendEvent, buildSelector } from './shared';
 import { startReplayRecording, setReplayEnabled, flushReplayBuffer } from './replay-tracker';
+import { debugLog } from '../shared/debug';
 
 // ── Click tracking ────────────────────────────────────────────────────────────
 
@@ -126,7 +127,7 @@ window.addEventListener('message', (event) => {
   if (event.data?.__source !== '__bug_intel_sw__') return;
   if (event.data?.type === 'RUNTIME_CONFIG') {
     const enabled = event.data.replayEnabled === true;
-    console.log('[BugIntel] RUNTIME_CONFIG received, replayEnabled=', enabled);
+    debugLog('[BugIntel] RUNTIME_CONFIG received, replayEnabled=', enabled);
     setReplayEnabled(enabled);
     startReplayRecording();
   }

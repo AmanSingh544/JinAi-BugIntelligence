@@ -46,6 +46,7 @@ function buildContentScripts(releaseSha: string): Plugin {
           define: {
             'window.__BI_RELEASE__': JSON.stringify(releaseSha),
             '__BI_RELEASE__': JSON.stringify(releaseSha),
+            '__BI_DEBUG__': JSON.stringify(BI_DEBUG),
           },
           build: {
             sourcemap: true,
@@ -70,12 +71,15 @@ function buildContentScripts(releaseSha: string): Plugin {
 }
 
 const RELEASE_SHA = getGitSha();
+// BI_DEBUG=1 turns on verbose [BugIntel] console logging (off in normal builds).
+const BI_DEBUG = process.env.BI_DEBUG === '1';
 
 export default defineConfig({
   plugins: [react(), fixPopupPath(), buildContentScripts(RELEASE_SHA)],
   define: {
     'window.__BI_RELEASE__': JSON.stringify(RELEASE_SHA),
     '__BI_RELEASE__': JSON.stringify(RELEASE_SHA),
+    '__BI_DEBUG__': JSON.stringify(BI_DEBUG),
   },
   build: {
     sourcemap: true,

@@ -2,6 +2,8 @@
 // and relays service worker messages back to MAIN world.
 // This script has access to chrome.runtime; the tracker scripts do not.
 
+import { debugLog } from '../shared/debug';
+
 const SOURCE = '__bug_intel__';
 const SW_SOURCE = '__bug_intel_sw__'; // marks messages originating from the SW, not forwarded back
 let invalidated = false;
@@ -28,22 +30,31 @@ chrome.runtime.onMessage.addListener((message) => {
   window.postMessage({ __source: SW_SOURCE, ...message }, '*');
 });
 
-// Pull config from SW, retrying until replayEnabled settles or max attempts reached
-function pullConfig(attemptsLeft: number) {
+// Pull the current config from the SW once on load. Later changes (including
+// the SW's first fresh sync from the server) arrive through the SW's
+// RUNTIME_CONFIG broadcast, which the listener above relays, so there is no
+// need to keep polling. Only retry when the SW didn't answer (e.g. it was
+// still starting up).
+const MAX_CONFIG_ATTEMPTS = 3;
+const CONFIG_RETRY_MS = 1000;
+
+function pullConfig(attempt: number) {
   chrome.runtime.sendMessage({ type: 'GET_RUNTIME_CONFIG' }).then((cfg) => {
-    console.log('[BugIntel Bridge] Got runtime config:', cfg, 'attemptsLeft=', attemptsLeft);
+    debugLog('[BugIntel Bridge] Got runtime config:', cfg, 'attempt=', attempt);
     if (cfg) {
       window.postMessage({ __source: SW_SOURCE, type: 'RUNTIME_CONFIG', replayEnabled: cfg.replayEnabled }, '*');
-      // If SW hadn't synced yet (replayEnabled still false), retry after 3s in case fresh config arrives
-      if (!cfg.replayEnabled && attemptsLeft > 1) {
-        setTimeout(() => pullConfig(attemptsLeft - 1), 500);
-      }
+    } else if (attempt < MAX_CONFIG_ATTEMPTS) {
+      setTimeout(() => pullConfig(attempt + 1), CONFIG_RETRY_MS);
     }
   }).catch((e) => {
-    console.warn('[BugIntel Bridge] GET_RUNTIME_CONFIG failed:', e.message);
-    if (attemptsLeft > 1) setTimeout(() => pullConfig(attemptsLeft - 1), 500);
+    if ((e as Error).message?.includes('Extension context invalidated')) {
+      invalidated = true;
+      return;
+    }
+    debugLog('[BugIntel Bridge] GET_RUNTIME_CONFIG failed:', (e as Error).message);
+    if (attempt < MAX_CONFIG_ATTEMPTS) setTimeout(() => pullConfig(attempt + 1), CONFIG_RETRY_MS);
   });
 }
 
-console.log('[BugIntel Bridge] Requesting runtime config from SW');
-pullConfig(5); // retry up to 5 times, 3s apart (15s window)
+debugLog('[BugIntel Bridge] Requesting runtime config from SW');
+pullConfig(1);
