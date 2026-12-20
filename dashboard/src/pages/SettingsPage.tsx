@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, Trash2, Plus, X, Archive, AlertCircle, CheckCircle2, GitBranch, Wrench, ExternalLink, Link2Off, ShieldCheck } from 'lucide-react';
@@ -32,6 +32,7 @@ function getDefaultConfig(provider: string): Record<string, string> {
 export default function SettingsPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
+  const pendingInstallationId = useRef<number | null>(null);
   const { canManage } = useAuth();
   const [envs, setEnvs] = useState<Environment[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -62,11 +63,14 @@ export default function SettingsPage() {
   useEffect(() => { if (projectId) void loadData(); }, [projectId]);
   useEffect(() => { setChannelFields(getDefaultConfig(channelProvider)); }, [channelProvider]);
 
-  // Auto-fill installation_id and open the connect form when GitHub App redirects back
+  // Auto-fill installation_id and open the connect form when GitHub App redirects back.
+  // The callback no longer saves anything itself; the admin saves it here. Keep
+  // the new id in a ref so loading the saved repository doesn't overwrite it.
   useEffect(() => {
     if (searchParams.get('github_installed') === '1') {
       const installationId = parseInt(searchParams.get('installation_id') ?? '0', 10);
       if (installationId) {
+        pendingInstallationId.current = installationId;
         setRepoForm((prev) => ({ ...prev, installation_id: installationId }));
         setShowRepoForm(true);
       }
@@ -96,7 +100,7 @@ export default function SettingsPage() {
         github_owner: r.github_owner,
         github_repo: r.github_repo,
         default_branch: r.default_branch,
-        installation_id: r.installation_id,
+        installation_id: pendingInstallationId.current ?? r.installation_id,
         merge_strategy: r.merge_strategy,
         auto_merge_enabled: r.auto_merge_enabled,
         min_severity: r.min_severity,
@@ -121,6 +125,7 @@ export default function SettingsPage() {
         setShowRepoForm(false);
         showFeedback('success', 'Repository connected');
       }
+      pendingInstallationId.current = null;
     } catch (err) { showFeedback('error', (err as Error).message); }
     finally { setRepoSaving(false); }
   }
