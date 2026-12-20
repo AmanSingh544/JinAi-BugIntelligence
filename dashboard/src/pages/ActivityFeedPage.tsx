@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { BarChart3, AlertCircle, ExternalLink } from 'lucide-react';
-import { request } from '../api';
+import { request, apiErrorMessage } from '../api';
 import { Pagination } from '../components/Pagination';
 import { EmptyState } from '../components/ui/EmptyState';
 import { formatRelativeTime } from '../lib/utils';
@@ -30,8 +30,8 @@ export default function ActivityFeedPage() {
     if (!projectId) return;
     setLoading(true);
     request<{ items: AuditLog[]; total: number }>(`/audit-logs?page=${page}&limit=${limit}&projectId=${projectId}`)
-      .then((res) => { setLogs(res.items); setTotal(res.total); })
-      .catch((e: unknown) => setError((e as Error).message))
+      .then((res) => { setLogs(res.items ?? []); setTotal(res.total ?? 0); setError(''); })
+      .catch((e: unknown) => { setLogs([]); setTotal(0); setError(apiErrorMessage(e, 'Could not load activity')); })
       .finally(() => setLoading(false));
   }, [page, projectId]);
 
@@ -55,7 +55,7 @@ export default function ActivityFeedPage() {
             <div key={i} className="h-14 skeleton rounded-lg" />
           ))}
         </div>
-      ) : logs.length === 0 ? (
+      ) : error ? null : logs.length === 0 ? (
         <EmptyState icon={<BarChart3 size={18} />} title="No activity yet" description="Team actions will appear here as they happen." />
       ) : (
         <div className="space-y-1.5">

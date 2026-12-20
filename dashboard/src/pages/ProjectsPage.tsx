@@ -12,7 +12,10 @@ import { useAuth } from '../hooks/useAuth';
 
 export default function ProjectsPage() {
   const { theme, toggleTheme } = useTheme();
-  const { user } = useAuth();
+  const { user, memberships } = useAuth();
+  // Creating projects is admin/owner only (the API refuses others), so only
+  // show the buttons to them.
+  const canCreateProject = memberships.some((m) => m.role === 'owner' || m.role === 'admin');
   const [projects, setProjects] = useState<Project[]>([]);
   const [name, setName] = useState('');
   const [origins, setOrigins] = useState('');
@@ -86,10 +89,12 @@ export default function ProjectsPage() {
             >
               {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
             </button>
-            <Button size="sm" onClick={() => setShowForm(true)}>
-              <Plus size={13} />
-              New Project
-            </Button>
+            {canCreateProject && (
+              <Button size="sm" onClick={() => setShowForm(true)}>
+                <Plus size={13} />
+                New Project
+              </Button>
+            )}
           </div>
         </div>
       </header>
@@ -249,7 +254,7 @@ export default function ProjectsPage() {
             ))}
 
             {/* New project card */}
-            <motion.div
+            {canCreateProject && <motion.div
               variants={{ hidden: { opacity: 0, y: 8 }, visible: { opacity: 1, y: 0 } }}
             >
               <button
@@ -259,7 +264,7 @@ export default function ProjectsPage() {
                 <Plus size={16} />
                 <span className="text-xs">New project</span>
               </button>
-            </motion.div>
+            </motion.div>}
           </motion.div>
         )}
       </div>

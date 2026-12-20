@@ -1,4 +1,4 @@
-import { Controller, Get, Query, UseGuards, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards, ForbiddenException } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../shared/guards/jwt-auth.guard';
 import { TenantAuthGuard } from '../auth/tenant-auth.guard';
@@ -24,11 +24,11 @@ export class AuditController {
   ) {
     const membership = await this.authz.resolveProjectMembership(userId, query.projectId);
     if (!membership) {
-      throw new BadRequestException('You do not have access to this project');
+      throw new ForbiddenException('You do not have access to this project');
     }
     const canView = await this.authz.canViewAuditLogs(userId, membership.tenantId);
     if (!canView) {
-      return { error: 'You do not have permission to view audit logs' };
+      throw new ForbiddenException('Only project admins can view the activity log');
     }
     const skip = (query.page! - 1) * query.limit!;
     const [items, total] = await Promise.all([

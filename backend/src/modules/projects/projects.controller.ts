@@ -62,8 +62,10 @@ export class ProjectsController {
     @CurrentTenant() tenant?: TenantContext,
   ) {
     const tenantId = tenant?.tenantId ?? (await this.resolveTenantId(userId));
-    const canView = await this.authz.canManageTenant(userId, tenantId);
-    if (!canView) {
+    // Any member can list the projects (the dashboard's home page needs it);
+    // creating, deleting and rotating keys stay admin-only.
+    const membership = await this.authz.resolveTenantMembership(userId, tenantId);
+    if (!membership) {
       throw new ForbiddenException(
         'You do not have permission to view projects in this tenant',
       );
