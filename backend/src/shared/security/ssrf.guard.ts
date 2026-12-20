@@ -6,6 +6,8 @@
  */
 
 import { Logger } from '@nestjs/common';
+import { isIP } from 'net';
+import { lookupAllAddresses } from './dns-lookup';
 
 const logger = new Logger('SsrfGuard');
 
@@ -41,12 +43,19 @@ function isPrivateIPv4(ip: string): boolean {
   if (a === 169 && b === 254) return true;
   // 0.0.0.0/8
   if (a === 0) return true;
+  // 100.64.0.0/10 (carrier-grade NAT, also used by some cloud internals)
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  // 224.0.0.0/4 multicast and 240.0.0.0/4 reserved (incl. broadcast)
+  if (a >= 224) return true;
 
   return false;
 }
 
 function isPrivateIPv6(ip: string): boolean {
-  const lower = ip.toLowerCase();
+  const lower = ip.toLowerCase().replace(/^\[|\]$/g, '');
+  // IPv4-mapped (::ffff:127.0.0.1) — judge by the embedded IPv4 address
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
+  if (mapped) return isPrivateIPv4(mapped[1]);
   // loopback
   if (lower === '::1' || lower === '0:0:0:0:0:0:0:1') return true;
   // fe80::/10 link-local
@@ -98,4 +107,64 @@ export function isUrlAllowed(url: string): boolean {
   }
 
   return true;
+}
+
+/** True for loopback, private, link-local, CGNAT, multicast/reserved and metadata addresses. */
+export function isPrivateAddress(ip: string): boolean {
+  const bare = ip.replace(/^\[|\]$/g, '');
+  if (METADATA_IPS.has(bare)) return true;
+  const family = isIP(bare);
+  if (family === 4) return isPrivateIPv4(bare);
+  if (family === 6) return isPrivateIPv6(bare);
+  return false;
+}
+
+/**
+ * Checks that a hostname (or IP literal) only resolves to public addresses.
+ * Catches names that point inside the network — Docker service names such as
+ * `redis` or `postgres`, internal DNS, or public names aliased to 127.0.0.1 —
+ * which the string-only check in isUrlAllowed cannot see. Fails closed when
+ * the name does not resolve.
+ */
+export async function isHostAllowed(hostname: string): Promise<boolean> {
+  if (process.env.ALLOW_INTERNAL_INTEGRATION_URLS === 'true') {
+    return true;
+  }
+  const host = hostname
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '');
+  if (!host || BLOCKED_HOSTNAMES.has(host)) {
+    logger.warn(`SSRF blocked hostname: ${host}`);
+    return false;
+  }
+  if (isIP(host)) {
+    if (isPrivateAddress(host)) {
+      logger.warn(`SSRF blocked private IP: ${host}`);
+      return false;
+    }
+    return true;
+  }
+  let addresses: string[];
+  try {
+    addresses = await lookupAllAddresses(host);
+  } catch {
+    logger.warn(`SSRF blocked unresolvable hostname: ${host}`);
+    return false;
+  }
+  const blocked = addresses.find((a) => isPrivateAddress(a));
+  if (addresses.length === 0 || blocked) {
+    logger.warn(
+      `SSRF blocked hostname ${host} resolving to ${blocked ?? 'nothing'}`,
+    );
+    return false;
+  }
+  return true;
+}
+
+/** isUrlAllowed plus a DNS check that the host resolves only to public addresses. */
+export async function isUrlAllowedResolved(url: string): Promise<boolean> {
+  if (!isUrlAllowed(url)) return false;
+  if (process.env.ALLOW_INTERNAL_INTEGRATION_URLS === 'true') return true;
+  return isHostAllowed(new URL(url).hostname);
 }

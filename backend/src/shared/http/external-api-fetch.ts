@@ -1,6 +1,6 @@
 import { ProviderError } from '../../modules/integrations/providers/provider-error';
 import { HTTP_CLIENT_DEFAULTS } from './http-client.constants';
-import { assertSafeExternalUrl } from './validate-external-url';
+import { assertSafeExternalUrlResolved } from './validate-external-url';
 import { parseRetryAfter } from './parse-retry-after';
 
 export interface ExternalApiFetchOptions {
@@ -17,7 +17,7 @@ export async function externalApiFetch(
   options: ExternalApiFetchOptions,
 ): Promise<Response> {
   try {
-    assertSafeExternalUrl(options.url);
+    await assertSafeExternalUrlResolved(options.url);
   } catch (err) {
     throw new ProviderError({
       providerId,

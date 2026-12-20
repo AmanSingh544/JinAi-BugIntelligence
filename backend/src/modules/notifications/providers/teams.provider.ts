@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { NotificationProvider, BugNotificationPayload, JsonValue } from './notification.interface';
 import { ProviderError, parseRetryAfter } from '../../integrations/providers/provider-error';
+import { postToWebhook } from './outbound-safety';
 
 @Injectable()
 export class TeamsProvider implements NotificationProvider {
@@ -12,10 +13,7 @@ export class TeamsProvider implements NotificationProvider {
     if (!webhookUrl) return false;
 
     try {
-      const res = await fetch(webhookUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const res = await postToWebhook(this.id, webhookUrl, {
           '@type': 'MessageCard',
           '@context': 'https://schema.org/extensions',
           summary: 'Bug Intelligence Test',
@@ -27,8 +25,7 @@ export class TeamsProvider implements NotificationProvider {
               text: 'This is a test message from Bug Intelligence.',
             },
           ],
-        }),
-      });
+        });
       return res.ok || res.status === 400;
     } catch {
       return false;
@@ -72,11 +69,7 @@ export class TeamsProvider implements NotificationProvider {
       ],
     };
 
-    const res = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(card),
-    });
+    const res = await postToWebhook(this.id, webhookUrl, card);
 
     if (!res.ok) {
       const retryAfter = parseRetryAfter(res.headers.get('retry-after'));

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import type { NotificationProvider, BugNotificationPayload, JsonValue } from './notification.interface';
 import { ProviderError } from '../../integrations/providers/provider-error';
+import { assertSafeSmtpServer } from './outbound-safety';
 
 @Injectable()
 export class EmailProvider implements NotificationProvider {
@@ -16,11 +17,14 @@ export class EmailProvider implements NotificationProvider {
     if (!smtpHost || !smtpUser || !smtpPass) return false;
 
     try {
+      await assertSafeSmtpServer(this.id, smtpHost, smtpPort);
       const transporter = nodemailer.createTransport({
         host: smtpHost,
         port: smtpPort ?? 587,
         secure: (smtpPort ?? 587) === 465,
         auth: { user: smtpUser, pass: smtpPass },
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
       });
       await transporter.verify();
       return true;
@@ -37,11 +41,15 @@ export class EmailProvider implements NotificationProvider {
     const from = config.from as string;
     const to = config.to as string;
 
+    await assertSafeSmtpServer(this.id, smtpHost, smtpPort);
+
     const transporter = nodemailer.createTransport({
       host: smtpHost,
       port: smtpPort ?? 587,
       secure: (smtpPort ?? 587) === 465,
       auth: { user: smtpUser, pass: smtpPass },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
     });
 
     const html = `

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, Trash2, Plus, X, Archive, AlertCircle, CheckCircle2, GitBranch, Wrench, ExternalLink, Link2Off, ShieldCheck } from 'lucide-react';
-import { api, request, type Environment, type ProjectRepository, type ConnectRepositoryDto } from '../api';
+import { api, apiErrorMessage, request, type Environment, type ProjectRepository, type ConnectRepositoryDto } from '../api';
 import { useAuth } from '../hooks/useAuth';
 import { Button } from '../components/ui/Button';
 import { Input, Select } from '../components/ui/Input';
@@ -177,7 +177,7 @@ export default function SettingsPage() {
       setChannelFields(getDefaultConfig('slack'));
       await loadData();
       showFeedback('success', 'Channel added');
-    } catch { showFeedback('error', 'Failed to add channel'); }
+    } catch (err) { showFeedback('error', apiErrorMessage(err, 'Failed to add channel')); }
   }
 
   async function deleteChannel(id: string) {
@@ -194,7 +194,7 @@ export default function SettingsPage() {
     try {
       const res = await request<{ success: boolean; error?: string }>(`/projects/${projectId}/channels/${id}/test`, { method: 'POST' });
       showFeedback(res.success ? 'success' : 'error', res.success ? 'Test passed!' : `Test failed: ${res.error ?? 'Unknown'}`);
-    } catch { showFeedback('error', 'Test failed'); }
+    } catch (err) { showFeedback('error', apiErrorMessage(err, 'Test failed')); }
   }
 
   async function toggleChannelActive(id: string, isActive: boolean) {

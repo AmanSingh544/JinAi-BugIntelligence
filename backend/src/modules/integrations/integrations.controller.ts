@@ -1,4 +1,5 @@
 import {
+  NotFoundException,
   BadRequestException,
   Body,
   Controller,
@@ -20,6 +21,7 @@ import { PrismaService } from '../../shared/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthorizationService } from '../auth/authorization.service';
 import { IntegrationRegistry } from './providers/integration.registry';
+import { mergeConfig, redactConfigOf } from '../../shared/security/redact-config';
 
 @ApiTags('integrations')
 @ApiBearerAuth()
@@ -35,10 +37,12 @@ export class IntegrationsController {
 
   @Get()
   async list(@Param('projectId') projectId: string) {
-    return this.prisma.projectIntegration.findMany({
+    const integrations = await this.prisma.projectIntegration.findMany({
       where: { project_id: projectId },
       orderBy: { created_at: 'desc' },
     });
+    // Credentials (API tokens, passwords) are never returned, to anyone.
+    return integrations.map(redactConfigOf);
   }
 
   @Post()
@@ -70,7 +74,7 @@ export class IntegrationsController {
       entityId: integration.id,
       metadata: { projectId, providerId: body.provider_id },
     });
-    return integration;
+    return redactConfigOf(integration);
   }
 
   @Post(':id/validate')
@@ -101,17 +105,23 @@ export class IntegrationsController {
     if (!(await this.authz.canManageProject(userId, projectId))) {
       throw new ForbiddenException('You do not have permission to update integrations in this project');
     }
-    const integration = await this.prisma.projectIntegration.findUnique({ where: { id } });
-    if (body.config !== undefined && integration?.provider_id === 'generic_http') {
-      validateGenericConfig(body.config);
+    // Integration ids are global, so the lookup must also match the URL's project
+    const integration = await this.prisma.projectIntegration.findFirst({
+      where: { id, project_id: projectId },
+    });
+    if (!integration) throw new NotFoundException('Integration not found');
+    const nextConfig =
+      body.config !== undefined ? mergeConfig(integration.config, body.config) : undefined;
+    if (nextConfig !== undefined && integration.provider_id === 'generic_http') {
+      validateGenericConfig(nextConfig);
     }
 
     const data: Record<string, unknown> = {};
-    if (body.config !== undefined) data.config = body.config;
+    if (nextConfig !== undefined) data.config = nextConfig;
     if (body.is_active !== undefined) data.is_active = body.is_active;
 
     const updated = await this.prisma.projectIntegration.update({
-      where: { id },
+      where: { id, project_id: projectId },
       data,
     });
     await this.audit.log({
@@ -122,7 +132,7 @@ export class IntegrationsController {
       entityId: id,
       metadata: { projectId, changes: Object.keys(data) },
     });
-    return updated;
+    return redactConfigOf(updated);
   }
 
   @Delete(':id')
@@ -135,7 +145,11 @@ export class IntegrationsController {
     if (!(await this.authz.canManageProject(userId, projectId))) {
       throw new ForbiddenException('You do not have permission to delete integrations in this project');
     }
-    await this.prisma.projectIntegration.delete({ where: { id } });
+    const existing = await this.prisma.projectIntegration.findFirst({
+      where: { id, project_id: projectId },
+    });
+    if (!existing) throw new NotFoundException('Integration not found');
+    await this.prisma.projectIntegration.delete({ where: { id, project_id: projectId } });
     await this.audit.log({
       tenantId: tenant.tenantId,
       actorId: userId,

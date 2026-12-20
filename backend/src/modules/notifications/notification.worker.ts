@@ -129,7 +129,13 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
       // Compute retry delay
       const delay = computeRetryDelay(attempt, firstAttemptAt, DEFAULT_DISPATCH_RETRY_POLICY, retryAfterSeconds);
 
-      if (delay === null || attempt >= DEFAULT_DISPATCH_RETRY_POLICY.maxAttempts) {
+      // Permanent failures (blocked destination, bad request, auth) will not
+      // succeed on retry, so stop instead of walking the retry ladder.
+      if (
+        providerErr?.isPermanent ||
+        delay === null ||
+        attempt >= DEFAULT_DISPATCH_RETRY_POLICY.maxAttempts
+      ) {
         await this.prisma.notificationLog.update({
           where: { id: logId },
           data: {

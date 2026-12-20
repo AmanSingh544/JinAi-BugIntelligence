@@ -22,6 +22,10 @@ export class NotificationRegistry {
     return provider;
   }
 
+  has(providerId: string): boolean {
+    return this.providers.has(providerId);
+  }
+
   list(): NotificationProvider[] {
     return Array.from(this.providers.values());
   }

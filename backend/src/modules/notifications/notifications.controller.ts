@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -20,6 +21,8 @@ import { AuthorizationService } from '../auth/authorization.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationRegistry } from './providers/notification.registry';
 import { NotificationService } from './notification.service';
+import { redactChannel, mergeChannelConfig } from './channel-config';
+import { unsafeChannelConfigReason } from './providers/outbound-safety';
 
 @ApiTags('notifications')
 @ApiBearerAuth()
@@ -36,10 +39,20 @@ export class NotificationsController {
 
   @Get()
   async list(@Param('projectId') projectId: string) {
-    return this.prisma.notificationChannel.findMany({
+    const channels = await this.prisma.notificationChannel.findMany({
       where: { project_id: projectId },
       orderBy: { created_at: 'desc' },
     });
+    // Secrets (SMTP passwords, webhook paths) are never returned, to anyone.
+    return channels.map(redactChannel);
+  }
+
+  private async assertSafeConfig(providerId: string, config: Record<string, unknown>) {
+    if (!this.registry.has(providerId)) {
+      throw new BadRequestException(`Unknown notification provider: ${providerId}`);
+    }
+    const reason = await unsafeChannelConfigReason(providerId, config);
+    if (reason) throw new BadRequestException(reason);
   }
 
   @Post()
@@ -52,6 +65,7 @@ export class NotificationsController {
     if (!(await this.authz.canManageProject(userId, projectId))) {
       throw new ForbiddenException('You do not have permission to create notification channels in this project');
     }
+    await this.assertSafeConfig(body.provider_id, body.config ?? {});
     const channel = await this.prisma.notificationChannel.create({
       data: {
         project_id: projectId,
@@ -69,7 +83,7 @@ export class NotificationsController {
       entityId: channel.id,
       metadata: { projectId, providerId: body.provider_id, name: body.name },
     });
-    return channel;
+    return redactChannel(channel);
   }
 
   @Delete(':id')
@@ -105,11 +119,20 @@ export class NotificationsController {
     if (!(await this.authz.canManageProject(userId, projectId))) {
       throw new ForbiddenException('You do not have permission to update notification channels in this project');
     }
+    let nextConfig: Record<string, unknown> | undefined;
+    if (body.config !== undefined) {
+      const existing = await this.prisma.notificationChannel.findUnique({
+        where: { id, project_id: projectId },
+      });
+      if (!existing) throw new BadRequestException('Channel not found');
+      nextConfig = mergeChannelConfig(existing.config, body.config);
+      await this.assertSafeConfig(existing.provider_id, nextConfig);
+    }
     const updated = await this.prisma.notificationChannel.update({
       where: { id, project_id: projectId },
       data: {
         ...(body.name !== undefined && { name: body.name }),
-        ...(body.config !== undefined && { config: body.config as object }),
+        ...(nextConfig !== undefined && { config: nextConfig as object }),
         ...(body.is_active !== undefined && { is_active: body.is_active }),
       },
     });
@@ -121,7 +144,7 @@ export class NotificationsController {
       entityId: id,
       metadata: { projectId, changes: Object.keys(body) },
     });
-    return updated;
+    return redactChannel(updated);
   }
 
   @Post(':id/test')
@@ -136,6 +159,12 @@ export class NotificationsController {
     }
     const channel = await this.prisma.notificationChannel.findUnique({ where: { id, project_id: projectId } });
     if (!channel) return { success: false, error: 'Channel not found' };
+
+    const unsafe = await unsafeChannelConfigReason(
+      channel.provider_id,
+      channel.config as Record<string, unknown>,
+    );
+    if (unsafe) return { success: false, error: unsafe };
 
     const provider = this.registry.get(channel.provider_id);
     try {

@@ -1,6 +1,11 @@
 import { externalApiFetch } from '../external-api-fetch';
 import { ProviderError } from '../../../modules/integrations/providers/provider-error';
 
+// Hosts are now resolved before the request; keep tests off the network.
+jest.mock('../../security/dns-lookup', () => ({
+  lookupAllAddresses: jest.fn().mockResolvedValue(['93.184.216.34']),
+}));
+
 const originalFetch = global.fetch;
 
 afterEach(() => {
