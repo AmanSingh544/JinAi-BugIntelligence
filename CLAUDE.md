@@ -80,6 +80,7 @@ Queue payloads are lightweight (IDs + fingerprint only); workers fetch full cont
 - **Extension**: `X-API-Key` header. Raw key shown once; SHA-256 hash stored in DB. Format: `bi_live_{64 hex chars}`
 - Guards: `JwtAuthGuard`, `ApiKeyGuard` in `backend/src/shared/guards/`
 - **Platform admins**: cross-tenant endpoints (`POST /system/retention/cleanup`, `GET /system/metrics`, `/platform/*`) use `PlatformAdminGuard`, which requires `User.is_platform_admin` plus a verified email, checked in the DB on every request. Admins are managed via `/platform/admins` (last admin can't be removed; changes logged in `PlatformAuditLog`). `PLATFORM_ADMIN_EMAILS` only bootstraps the first admin(s) during initial setup; see README → Platform administrators
+- **Workspaces & team**: each user gets an owned workspace (tenant) at sign-up; roles owner/admin/developer/viewer apply to every project in the workspace. Team is managed from the dashboard Team page via `/tenants/:tenantId/{members,invitations}` and `/invitations/:token[/accept]` (`TenantsModule`): email invites (hashed one-time tokens, 7 days, email must match), role changes, removal (also unassigns bugs and cuts live SSE updates via `EventsSseService.updateMembership`), last-owner guard. See README → Workspaces, roles and team invitations
 - **Metrics**: `GET /api/v1/metrics` (Prometheus) uses `MetricsAccessGuard`: `METRICS_TOKEN` bearer if set, otherwise direct private-network requests only
 - **Login rate limit**: 5 failed logins per account or 20 per IP in 15 minutes → 429 (`AuthRateLimitService`)
 

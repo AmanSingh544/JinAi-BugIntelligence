@@ -250,9 +250,50 @@ API key format: `bi_live_{64 hex chars}` (256 bits of entropy). Only the SHA-256
 
 Failed sign-ins are rate limited in Redis over a 15-minute window: 5 failures on one account lock that account's logins (HTTP 429, even with the right password) until the window ends, and 20 failures from one IP across any accounts block that IP. A successful login clears the account's counter.
 
+### Workspaces, roles and team invitations
+
+Every account gets its own **workspace** (a tenant) at sign-up and is its owner. Projects belong to a workspace, and everyone in a workspace can open every project in it, with the permissions of their role:
+
+| Role | Can do |
+|---|---|
+| **Owner** | Everything, including changing or removing owners. A workspace always keeps at least one owner. |
+| **Admin** | Create/delete projects, rotate API keys, manage rules, integrations, alert channels and the GitHub repository, and manage the team (invite, change roles, remove), except owners. |
+| **Developer** | Work on bugs: assign, resolve, bulk-change status, dispatch, AI chat. |
+| **Viewer** | Read-only. |
+
+Everything is managed from the dashboard's **Team** page (sidebar, inside any project). No database editing is needed:
+
+- **Invite by email:** admins and owners enter an email and a role. Only owners can invite another owner. The invitee gets an email with a link (`/invite?token=…`) that works only for that email address, once, for 7 days.
+  - If email isn't set up (`SMTP_HOST` empty) or sending fails, the Team page says so and shows the link once so you can send it yourself.
+- **Accepting:** the link shows the workspace, role and who invited them. Without an account they create one (the email is pre-filled) and land back on the invitation. If they're signed in as someone else, they're told to switch accounts.
+- **Pending invitations:** listed on the Team page with expiry. *Resend* issues a new link (the old one stops working); *Revoke* cancels it.
+- **Change role / remove:** admins and owners. Removing someone takes effect immediately: their API calls are refused, their open dashboard stops receiving live updates for that workspace, and bugs assigned to them in that workspace are unassigned.
+- **Leave workspace:** anyone can leave. The last owner must first make someone else an owner.
+- **Rename workspace:** admins and owners.
+
+Safety limits: only a SHA-256 hash of each invite token is stored; at most 100 pending invitations per workspace; at most 30 invitation emails per workspace per hour (HTTP 429 after that). Every team change is written to the workspace's activity log (`member_invited`, `member_joined`, `member_role_changed`, `member_removed`, `member_left`, `member_invite_resent`, `member_invite_revoked`, `workspace_renamed`).
+
+Someone in several workspaces sees all their projects on the Projects page, grouped by workspace. When creating a project they pick which workspace it goes in (`tenant_id` on `POST /projects`; without it, the first workspace where they're an owner or admin).
+
+API (all under `/api/v1`, Bearer token):
+
+| Method | Path | Who |
+|---|---|---|
+| GET | `/tenants` | your workspaces and your role in each |
+| GET / PATCH | `/tenants/:tenantId` | any member / admin+ (rename) |
+| GET | `/tenants/:tenantId/members` | any member |
+| PATCH / DELETE | `/tenants/:tenantId/members/:userId` | admin+ (change role / remove); DELETE your own id to leave |
+| GET / POST | `/tenants/:tenantId/invitations` | admin+ |
+| POST | `/tenants/:tenantId/invitations/:id/resend` | admin+ |
+| DELETE | `/tenants/:tenantId/invitations/:id` | admin+ |
+| GET | `/invitations/:token` | public preview (404 invalid or used, 410 expired) |
+| POST | `/invitations/:token/accept` | signed in as the invited email |
+
+Invitation links use `DASHBOARD_URL`, so set it to the dashboard's public address in production.
+
 ### Platform administrators
 
-Project roles (owner, admin, member) only cover a customer's own projects. A few backend operations act on **every tenant at once**, so they are limited to *platform administrators* — the people who run this jinAi deployment:
+Workspace roles (owner, admin, developer, viewer) only cover a customer's own projects. A few backend operations act on **every tenant at once**, so they are limited to *platform administrators* — the people who run this jinAi deployment:
 
 | Endpoint | What it does |
 |---|---|
