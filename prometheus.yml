@@ -7,3 +7,7 @@ scrape_configs:
     static_configs:
       - targets: ['backend:4000']
     metrics_path: /api/v1/metrics
+    # If the backend sets METRICS_TOKEN, send it:
+    # authorization:
+    #   type: Bearer
+    #   credentials: <same value as METRICS_TOKEN>

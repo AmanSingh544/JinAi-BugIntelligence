@@ -2,53 +2,61 @@ import { Injectable, NestMiddleware } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { MetricsService } from './metrics.service';
 
+/** Label used for requests that matched no route (404s, scanners). */
+export const UNMATCHED_ROUTE = 'unmatched';
+
 /**
  * Global HTTP metrics middleware.
  *
  * Records request count and duration with route-template labels
- * to avoid high cardinality from dynamic IDs in URLs.
+ * (e.g. `/api/v1/projects/:projectId/bugs`) to avoid high cardinality
+ * from dynamic IDs in URLs.
+ *
+ * The matched route is only known after the router has run, so the labels
+ * are resolved when the response finishes, not when the request arrives.
  *
  * Excludes:
  * - /metrics and /api/v1/metrics (self-scrape)
- * - /health (cheap probe)
+ * - /health and /api/v1/healthz (cheap probes)
  */
 @Injectable()
 export class HttpMetricsMiddleware implements NestMiddleware {
-  private readonly excludedPaths = new Set(['/metrics', '/health', '/api/v1/metrics']);
+  private readonly excludedPaths = new Set([
+    '/metrics',
+    '/health',
+    '/api/v1/metrics',
+    '/api/v1/healthz',
+  ]);
 
   constructor(private readonly metrics: MetricsService) {}
 
   use(req: Request, res: Response, next: NextFunction) {
-    const route = this.getRouteTemplate(req);
-    if (!route || this.excludedPaths.has(req.path) || this.excludedPaths.has(route)) {
+    const path = (req.originalUrl ?? req.url ?? '').split('?')[0];
+    if (this.excludedPaths.has(path)) {
       return next();
     }
 
-    const end = this.metrics.httpRequestDuration.startTimer({
-      method: req.method,
-      route,
-    });
+    const end = this.metrics.httpRequestDuration.startTimer();
 
     res.on('finish', () => {
+      const route = getRouteTemplate(req);
       const status = res.statusCode.toString();
       this.metrics.httpRequestsTotal.inc({ method: req.method, route, status });
-      end({ status });
+      end({ method: req.method, route, status });
     });
 
     next();
   }
+}
 
-  /**
-   * Extract the route template from the Express request.
-   * Falls back to the base URL path if no route is matched.
-   */
-  private getRouteTemplate(req: Request): string | undefined {
-    // Express stores the matched route pattern on req.route.path
-    const route = (req as unknown as { route?: { path?: string } }).route;
-    if (route && typeof route.path === 'string') {
-      return req.baseUrl + route.path;
-    }
-    // Fallback for unmatched routes — use baseUrl + path but strip query
-    return req.path;
+/**
+ * The route pattern Express matched, e.g. `/api/v1/projects/:projectId/bugs`.
+ * Unmatched requests share one label so random URLs can't create new series.
+ */
+export function getRouteTemplate(req: Request): string {
+  const route = (req as unknown as { route?: { path?: unknown } }).route;
+  if (route && typeof route.path === 'string') {
+    return (req.baseUrl ?? '') + route.path;
   }
+  return UNMATCHED_ROUTE;
 }
