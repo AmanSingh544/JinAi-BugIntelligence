@@ -2,7 +2,9 @@ import {
   Body,
   Controller,
   Get,
+  ForbiddenException,
   NotFoundException,
+  PayloadTooLargeException,
   Param,
   Post,
   Query,
@@ -207,7 +209,16 @@ export class ReplayController {
     const MAX_SEGMENT_BYTES = 2 * 1024 * 1024;
     const payloadSize = Buffer.byteLength(JSON.stringify(body.events));
     if (payloadSize > MAX_SEGMENT_BYTES) {
-      return { error: 'Segment too large', maxBytes: MAX_SEGMENT_BYTES };
+      throw new PayloadTooLargeException(`Replay segment too large (max ${MAX_SEGMENT_BYTES} bytes)`);
+    }
+
+    // Never append replay data to another project's session.
+    const existing = await this.prisma.session.findUnique({
+      where: { id: sessionId },
+      select: { project_id: true },
+    });
+    if (existing && existing.project_id !== project.id) {
+      throw new ForbiddenException('This session belongs to another project');
     }
 
     // Replay flush can legitimately arrive before the first event batch has

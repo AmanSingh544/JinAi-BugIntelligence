@@ -5,6 +5,8 @@ import {
   UploadedFile,
   UseGuards,
   UseInterceptors,
+  BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiSecurity, ApiTags } from '@nestjs/swagger';
@@ -12,6 +14,7 @@ import type { Request } from 'express';
 import { diskStorage } from 'multer';
 import { randomUUID } from 'crypto';
 import { mkdirSync } from 'fs';
+import { unlink } from 'fs/promises';
 import { ApiKeyGuard, API_KEY_PROJECT } from '../../shared/guards/api-key.guard';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 
@@ -61,7 +64,8 @@ export class UploadController {
     const sessionId = req.body.sessionId as string | undefined;
 
     if (!file) {
-      return { error: 'No file uploaded' };
+      // Missing field, or rejected by fileFilter (not a JPEG/PNG/WebP).
+      throw new BadRequestException('A JPEG, PNG or WebP screenshot is required');
     }
 
     const url = `/uploads/screenshots/${file.filename}`;
@@ -76,8 +80,10 @@ export class UploadController {
         select: { project_id: true },
       });
       if (existing && existing.project_id !== project.id) {
-        // Never attach a screenshot to another project's session.
-        return { url };
+        // Never attach a screenshot to another project's session, and don't
+        // keep the orphaned file either.
+        await unlink(file.path).catch(() => undefined);
+        throw new ForbiddenException('This session belongs to another project');
       }
       await this.prisma.session.upsert({
         where: { id: sessionId },

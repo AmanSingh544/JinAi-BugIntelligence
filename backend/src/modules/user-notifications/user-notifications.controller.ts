@@ -6,6 +6,7 @@ import {
   Param,
   Query,
   UseGuards,
+  NotFoundException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../shared/guards/jwt-auth.guard';
@@ -41,7 +42,8 @@ export class UserNotificationsController {
 
   @Patch(':id/read')
   async markAsRead(@CurrentUser('sub') userId: string, @Param('id') id: string) {
-    await this.service.markAsRead(userId, id);
+    const { count } = await this.service.markAsRead(userId, id);
+    if (count === 0) throw new NotFoundException('Notification not found');
     return { success: true };
   }
 
@@ -53,7 +55,8 @@ export class UserNotificationsController {
 
   @Delete(':id')
   async delete(@CurrentUser('sub') userId: string, @Param('id') id: string) {
-    await this.service.delete(userId, id);
+    const { count } = await this.service.delete(userId, id);
+    if (count === 0) throw new NotFoundException('Notification not found');
     return { success: true };
   }
 }
