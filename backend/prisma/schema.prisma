@@ -20,9 +20,10 @@ model Tenant {
   name       String
   created_at DateTime @default(now()) @db.Timestamptz
 
-  projects   Project[]
-  members    TenantMember[]
-  audit_logs AuditLog[]
+  projects    Project[]
+  members     TenantMember[]
+  invitations TenantInvitation[]
+  audit_logs  AuditLog[]
 }
 
 model TenantMember {
@@ -37,6 +38,27 @@ model TenantMember {
 
   @@unique([tenant_id, user_id])
   @@index([user_id])
+}
+
+/// Invitation to join a workspace (tenant). Only a SHA-256 hash of the token
+/// is stored; the raw token is in the emailed link (and shown once to the
+/// admin who created or resent it).
+model TenantInvitation {
+  id          String     @id @default(uuid()) @db.Uuid
+  tenant_id   String     @db.Uuid
+  email       String
+  role        TenantRole
+  token_hash  String     @unique
+  invited_by  String?    @db.Uuid
+  expires_at  DateTime   @db.Timestamptz
+  accepted_at DateTime?  @db.Timestamptz
+  accepted_by String?    @db.Uuid
+  revoked_at  DateTime?  @db.Timestamptz
+  created_at  DateTime   @default(now()) @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id, email])
 }
 
 model AuditLog {

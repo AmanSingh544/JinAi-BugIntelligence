@@ -97,7 +97,9 @@ export class AuthController {
         select: {
           tenant_id: true,
           role: true,
-          tenant: { select: { projects: { select: { id: true } } } },
+          tenant: {
+            select: { name: true, projects: { select: { id: true } } },
+          },
         },
       }),
       this.prisma.user.findUnique({
@@ -113,6 +115,7 @@ export class AuthController {
       isPlatformAdmin,
       memberships: memberships.map((m) => ({
         tenantId: m.tenant_id,
+        tenantName: m.tenant.name,
         role: m.role,
         projectIds: m.tenant.projects.map((p) => p.id),
       })),

@@ -51,6 +51,13 @@ export type SseEvent =
 
 const SSE_CHANNEL = 'sse:events';
 
+/** A user joined or left a workspace; open streams must start or stop getting its events. */
+interface MembershipChange {
+  userId: string;
+  tenantId: string;
+  member: boolean;
+}
+
 @Injectable()
 export class EventsSseService implements OnModuleDestroy {
   private readonly logger = new Logger(EventsSseService.name);
@@ -72,11 +79,16 @@ export class EventsSseService implements OnModuleDestroy {
     });
     this.sub.on('message', (_channel, raw) => {
       try {
-        const { event, target } = JSON.parse(raw) as {
-          event: SseEvent;
+        const msg = JSON.parse(raw) as {
+          event?: SseEvent;
           target?: SseTarget;
+          membership?: MembershipChange;
         };
-        this.deliverLocal(event, target);
+        if (msg.membership) {
+          this.applyMembershipLocal(msg.membership);
+        } else if (msg.event) {
+          this.deliverLocal(msg.event, msg.target);
+        }
       } catch {
         // malformed message — ignore
       }
@@ -125,6 +137,38 @@ export class EventsSseService implements OnModuleDestroy {
         );
         this.deliverLocal(event, target);
       });
+  }
+
+  /**
+   * Update the workspaces an already-open stream receives events for, on every
+   * backend instance. Without this, someone removed from a workspace would keep
+   * receiving its live events until they reconnect.
+   */
+  updateMembership(userId: string, tenantId: string, member: boolean) {
+    const membership: MembershipChange = { userId, tenantId, member };
+    // Apply locally right away (removal must not wait on Redis), then fan out.
+    this.applyMembershipLocal(membership);
+    this.redis
+      .publish(SSE_CHANNEL, JSON.stringify({ membership }))
+      .catch((err: Error) => {
+        this.logger.warn(
+          `SSE Redis publish of membership change failed: ${err.message}`,
+        );
+      });
+  }
+
+  private applyMembershipLocal(change: MembershipChange) {
+    for (const client of this.clients.values()) {
+      if (client.userId !== change.userId) continue;
+      const has = client.tenantIds.includes(change.tenantId);
+      if (change.member && !has) {
+        client.tenantIds = [...client.tenantIds, change.tenantId];
+      } else if (!change.member && has) {
+        client.tenantIds = client.tenantIds.filter(
+          (t) => t !== change.tenantId,
+        );
+      }
+    }
   }
 
   private deliverLocal(

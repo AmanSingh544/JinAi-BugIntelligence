@@ -11,7 +11,7 @@ export class ProjectsService {
     private readonly envService: EnvironmentService,
   ) {}
 
-  async create(tenantId: string, dto: CreateProjectDto) {
+  async create(tenantId: string, dto: Omit<CreateProjectDto, 'tenant_id'>) {
     const rawKey = `bi_live_${randomBytes(32).toString('hex')}`;
     const hash = createHash('sha256').update(rawKey).digest('hex');
 
@@ -46,6 +46,21 @@ export class ProjectsService {
       select: {
         id: true,
         name: true,
+        allowed_origins: true,
+        clustering_threshold: true,
+        created_at: true,
+      },
+      orderBy: { created_at: 'desc' },
+    });
+  }
+
+  async findAllForTenants(tenantIds: string[]) {
+    return this.prisma.project.findMany({
+      where: { tenant_id: { in: tenantIds } },
+      select: {
+        id: true,
+        name: true,
+        tenant_id: true,
         allowed_origins: true,
         clustering_threshold: true,
         created_at: true,

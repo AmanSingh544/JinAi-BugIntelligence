@@ -4,6 +4,7 @@ import {
   Delete,
   ForbiddenException,
   Get,
+  NotFoundException,
   Param,
   Post,
   UseGuards,
@@ -18,6 +19,7 @@ import { ProjectsService } from './projects.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { AuthorizationService } from '../auth/authorization.service';
+import { TenantRole } from '@prisma/client';
 
 @ApiTags('projects')
 @ApiBearerAuth()
@@ -30,47 +32,72 @@ export class ProjectsController {
     private readonly authz: AuthorizationService,
   ) {}
 
-  private async resolveTenantId(userId: string): Promise<string> {
-    const member = await this.prisma.tenantMember.findFirst({
-      where: { user_id: userId },
-      select: { tenant_id: true },
-      orderBy: { created_at: 'asc' },
-    });
-    if (!member) throw new ForbiddenException('User has no tenant membership');
-    return member.tenant_id;
-  }
-
   @Post()
   async create(
     @CurrentUser('sub') userId: string,
     @Body() dto: CreateProjectDto,
-    @CurrentTenant() tenant?: TenantContext,
   ) {
-    const tenantId = tenant?.tenantId ?? (await this.resolveTenantId(userId));
+    const { tenant_id: requestedTenantId, ...fields } = dto;
+    let tenantId: string;
+    if (requestedTenantId) {
+      // 404 rather than 403 for a workspace you aren't in, so ids can't be probed.
+      const membership = await this.authz.resolveTenantMembership(
+        userId,
+        requestedTenantId,
+      );
+      if (!membership) throw new NotFoundException('Workspace not found');
+      tenantId = requestedTenantId;
+    } else {
+      const manageable = await this.prisma.tenantMember.findFirst({
+        where: {
+          user_id: userId,
+          role: { in: [TenantRole.owner, TenantRole.admin] },
+        },
+        select: { tenant_id: true },
+        orderBy: { created_at: 'asc' },
+      });
+      if (!manageable) {
+        throw new ForbiddenException(
+          'Only workspace owners and admins can create projects',
+        );
+      }
+      tenantId = manageable.tenant_id;
+    }
     const canManage = await this.authz.canManageTenant(userId, tenantId);
     if (!canManage) {
       throw new ForbiddenException(
-        'You do not have permission to create projects in this tenant',
+        'Only workspace owners and admins can create projects',
       );
     }
-    return this.projects.create(tenantId, dto);
+    return this.projects.create(tenantId, fields);
   }
 
+  /**
+   * Projects in every workspace you belong to. Any member can list them (the
+   * dashboard's home page needs it); creating, deleting and rotating keys stay
+   * admin-only.
+   */
   @Get()
-  async findAll(
-    @CurrentUser('sub') userId: string,
-    @CurrentTenant() tenant?: TenantContext,
-  ) {
-    const tenantId = tenant?.tenantId ?? (await this.resolveTenantId(userId));
-    // Any member can list the projects (the dashboard's home page needs it);
-    // creating, deleting and rotating keys stay admin-only.
-    const membership = await this.authz.resolveTenantMembership(userId, tenantId);
-    if (!membership) {
-      throw new ForbiddenException(
-        'You do not have permission to view projects in this tenant',
-      );
-    }
-    return this.projects.findAll(tenantId);
+  async findAll(@CurrentUser('sub') userId: string) {
+    const memberships = await this.prisma.tenantMember.findMany({
+      where: { user_id: userId },
+      select: {
+        tenant_id: true,
+        role: true,
+        tenant: { select: { name: true } },
+      },
+    });
+    if (memberships.length === 0) return [];
+    const byTenant = new Map(memberships.map((m) => [m.tenant_id, m]));
+    const projects = await this.projects.findAllForTenants([
+      ...byTenant.keys(),
+    ]);
+    return projects.map(({ tenant_id, ...p }) => ({
+      ...p,
+      tenant_id,
+      tenant_name: byTenant.get(tenant_id)?.tenant.name ?? null,
+      role: byTenant.get(tenant_id)?.role ?? null,
+    }));
   }
 
   @Get(':id')

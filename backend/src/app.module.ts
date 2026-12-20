@@ -29,6 +29,7 @@ import { HttpMetricsMiddleware } from './shared/metrics/http-metrics.middleware'
 import { AutofixModule } from './modules/autofix/autofix.module';
 import { ProjectRepositoriesModule } from './modules/project-repositories/project-repositories.module';
 import { WebhooksModule } from './modules/webhooks/webhooks.module';
+import { TenantsModule } from './modules/tenants/tenants.module';
 
 @Module({
   imports: [
@@ -62,6 +63,7 @@ import { WebhooksModule } from './modules/webhooks/webhooks.module';
     AutofixModule,
     ProjectRepositoriesModule,
     WebhooksModule,
+    TenantsModule,
   ],
   providers: [],
   exports: [],
