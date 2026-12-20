@@ -402,7 +402,12 @@ Example rule (create via DB or future Rules API):
 | `DATABASE_URL` | ✅ | PostgreSQL connection string |
 | `REDIS_URL` | ✅ | Redis connection string |
 | `JWT_SECRET` | ✅ | Secret for signing dashboard JWTs |
-| `ANTHROPIC_API_KEY` | ✅ | Anthropic API key for Claude Haiku |
+| `AI_API_KEY` | ✅ | Key for any OpenAI-compatible AI provider (Gemini, OpenAI, OpenRouter, Groq, Anthropic's compat layer) |
+| `AI_BASE_URL` | ❌ | Provider endpoint, e.g. `https://generativelanguage.googleapis.com/v1beta/openai/` for Gemini. Omit for OpenAI |
+| `AI_MODELS` | ❌ | Comma-separated fallback chain for bug summaries, tried left to right |
+| `AI_EMBEDDING_MODEL` | ❌ | Embedding model; enables semantic clustering and Similar bugs (e.g. `gemini-embedding-001`, `text-embedding-3-small`) |
+| `AI_EMBEDDING_DIMENSIONS` | ❌ | Sent as `dimensions` on embedding requests (default `1536`, which the database requires). `0` omits it, for models that reject the parameter |
+| `AI_TIMEOUT_MS` | ❌ | Per-request AI timeout before moving to the next model (default `30000`) |
 | `PORT` | ❌ | Backend port (default: 4000) |
 | `PLATFORM_ADMIN_EMAILS` | ❌ | Comma-separated emails that become the first platform admins during initial setup (ignored afterwards; admins are then managed in the app). See [Platform administrators](#platform-administrators) |
 

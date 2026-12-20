@@ -51,7 +51,8 @@ nano .env.production
 Minimum edits:
 - `DOMAIN` — your DuckDNS name
 - `JWT_SECRET` — `openssl rand -hex 32`
-- `AI_API_KEY` — your Groq key
+- `AI_API_KEY` — your Google AI Studio (Gemini) key; the example's Gemini
+  settings cover both bug summaries and embeddings
 - `PLATFORM_ADMIN_EMAILS` — your own email. After deploying, sign up with
   that email and verify it; you become the first platform admin. Add or
   remove other admins later from the dashboard's Platform admins page, not

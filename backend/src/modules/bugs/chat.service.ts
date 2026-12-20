@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import OpenAI from 'openai';
+import { createAiClient } from '../ai-analysis/ai-client';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 
 export interface ChatMessage {
@@ -27,14 +28,7 @@ export class ChatService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
   ) {
-    this.ai = new OpenAI({
-      apiKey: this.config.get<string>('AI_API_KEY') ?? '',
-      baseURL: this.config.get<string>('AI_BASE_URL'),
-      defaultHeaders: {
-        'HTTP-Referer': 'https://bug-intelligence.local',
-        'X-Title': 'Bug Intelligence',
-      },
-    });
+    this.ai = createAiClient(this.config);
 
     const modelsEnv = this.config.get<string>('AI_MODELS') ?? this.config.get<string>('AI_MODEL') ?? 'gpt-4o-mini';
     this.models = modelsEnv.split(',').map((m) => m.trim()).filter(Boolean);

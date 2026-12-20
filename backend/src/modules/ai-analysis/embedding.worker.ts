@@ -8,6 +8,11 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Worker, Job } from 'bullmq';
 import OpenAI from 'openai';
+import {
+  createAiClient,
+  embeddingDimensionsParam,
+  EMBEDDING_DIMENSIONS,
+} from './ai-client';
 import Redis from 'ioredis';
 import { REDIS_CLIENT } from '../../shared/redis/redis.provider';
 import { PrismaService } from '../../shared/prisma/prisma.service';
@@ -20,6 +25,7 @@ export class EmbeddingWorker implements OnModuleInit, OnModuleDestroy {
   private worker: Worker<EmbeddingJob>;
   private readonly logger = new Logger(EmbeddingWorker.name);
   private readonly ai: OpenAI;
+  private readonly dimensions: number | undefined;
 
   constructor(
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
@@ -28,14 +34,8 @@ export class EmbeddingWorker implements OnModuleInit, OnModuleDestroy {
     private readonly clusteringQueue: ClusteringQueue,
     config: ConfigService,
   ) {
-    this.ai = new OpenAI({
-      apiKey: config.get<string>('AI_API_KEY') ?? '',
-      baseURL: config.get<string>('AI_BASE_URL'),
-      defaultHeaders: {
-        'HTTP-Referer': 'https://bug-intelligence.local',
-        'X-Title': 'Bug Intelligence',
-      },
-    });
+    this.ai = createAiClient(config);
+    this.dimensions = embeddingDimensionsParam(config);
   }
 
   onModuleInit() {
@@ -87,11 +87,20 @@ export class EmbeddingWorker implements OnModuleInit, OnModuleDestroy {
         const response = await this.ai.embeddings.create({
           model: embeddingModel,
           input: text.slice(0, 2048),
+          ...(this.dimensions ? { dimensions: this.dimensions } : {}),
         });
 
         const embedding = response.data[0]?.embedding;
         if (!embedding || embedding.length === 0) {
           this.logger.warn(`Empty embedding returned for error=${errorId}`);
+          return;
+        }
+        if (embedding.length !== EMBEDDING_DIMENSIONS) {
+          this.logger.error(
+            `Embedding model ${embeddingModel} returned ${embedding.length} dimensions; ` +
+              `the database expects ${EMBEDDING_DIMENSIONS}. Skipping error=${errorId}. ` +
+              `Use a model that supports ${EMBEDDING_DIMENSIONS} dimensions (see AI_EMBEDDING_DIMENSIONS).`,
+          );
           return;
         }
 

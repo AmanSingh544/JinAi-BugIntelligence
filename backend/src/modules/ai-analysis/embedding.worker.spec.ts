@@ -89,7 +89,7 @@ describe('EmbeddingWorker', () => {
     });
 
     it('generates embedding and stores vector', async () => {
-      const mockEmbedding = [0.1, 0.2, 0.3];
+      const mockEmbedding = Array.from({ length: 1536 }, (_, i) => i / 1536);
       const mockCreate = jest.fn().mockResolvedValue({ data: [{ embedding: mockEmbedding }] });
       (worker as any).ai = { embeddings: { create: mockCreate } };
 
@@ -99,6 +99,7 @@ describe('EmbeddingWorker', () => {
       expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({
         model: 'text-embedding-3-small',
         input: expect.stringContaining('meaningful error'),
+        dimensions: 1536,
       }));
       expect(prisma.$executeRaw).toHaveBeenCalled();
       expect((worker as any).clusteringQueue.add).toHaveBeenCalledWith({
@@ -106,6 +107,17 @@ describe('EmbeddingWorker', () => {
         errorId: 'e1',
         vector: mockEmbedding,
       });
+    });
+
+    it('skips a vector whose size does not match the database column', async () => {
+      const mockCreate = jest.fn().mockResolvedValue({ data: [{ embedding: new Array(3072).fill(0.1) }] });
+      (worker as any).ai = { embeddings: { create: mockCreate } };
+
+      const job = createJob({ errorId: 'e1', text: 'This is a meaningful error message with enough length' });
+      await (worker as any).process(job);
+
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
+      expect((worker as any).clusteringQueue.add).not.toHaveBeenCalled();
     });
 
     it('handles empty embedding response gracefully', async () => {
