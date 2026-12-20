@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback } from 'react';
+import { request } from '../api';
 
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api/v1';
 
@@ -15,15 +16,39 @@ export function useEventSource(onMessage: (msg: SseEvent) => void) {
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const backoffRef = useRef(1000);
 
-  const connect = useCallback(() => {
-    const token = localStorage.getItem('token');
-    if (!token) return;
+  const stoppedRef = useRef(false);
+  // Lets the reconnect timer call the latest connect() without connect
+  // referring to itself.
+  const connectRef = useRef<() => Promise<void>>(async () => {});
+
+  const scheduleReconnect = useCallback((retry: () => void) => {
+    if (stoppedRef.current) return;
+    const delay = Math.min(backoffRef.current, 30000);
+    backoffRef.current *= 2;
+    reconnectTimeoutRef.current = setTimeout(retry, delay);
+  }, []);
+
+  const connect = useCallback(async () => {
+    if (!localStorage.getItem('token')) return;
 
     if (esRef.current) {
       esRef.current.close();
+      esRef.current = null;
     }
 
-    const url = `${BASE}/events/stream?token=${encodeURIComponent(token)}`;
+    // The login token never goes in the URL (URLs end up in proxy and access
+    // logs). Trade it, in the Authorization header, for a one-time ticket that
+    // expires in 30 seconds; a new one is fetched on every (re)connect.
+    let ticket: string;
+    try {
+      ({ ticket } = await request<{ ticket: string }>('/events/ticket', { method: 'POST' }));
+    } catch {
+      scheduleReconnect(() => void connectRef.current());
+      return;
+    }
+    if (stoppedRef.current) return;
+
+    const url = `${BASE}/events/stream?ticket=${encodeURIComponent(ticket)}`;
     const es = new EventSource(url, { withCredentials: false });
     esRef.current = es;
 
@@ -60,17 +85,20 @@ export function useEventSource(onMessage: (msg: SseEvent) => void) {
     };
 
     es.onerror = () => {
+      // The browser would retry with the same (now used) ticket, so close and
+      // reconnect ourselves with a fresh one.
       es.close();
       esRef.current = null;
-      const delay = Math.min(backoffRef.current, 30000);
-      backoffRef.current *= 2;
-      reconnectTimeoutRef.current = setTimeout(connect, delay);
+      scheduleReconnect(() => void connectRef.current());
     };
-  }, [onMessage]);
+  }, [onMessage, scheduleReconnect]);
 
   useEffect(() => {
-    connect();
+    connectRef.current = connect;
+    stoppedRef.current = false;
+    void connect();
     return () => {
+      stoppedRef.current = true;
       if (esRef.current) {
         esRef.current.close();
       }

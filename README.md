@@ -242,7 +242,10 @@ Only the value `1` turns logging on. Anything else, or not setting it, gives the
 ```
 Dashboard users  →  JWT (Bearer token)       login/register at /auth/*
 Extension        →  Project API Key          X-API-Key header on /ingest/batch
+Live updates     →  One-time stream ticket   POST /events/ticket, then GET /events/stream?ticket=
 ```
+
+Browsers can't send an `Authorization` header when opening an event stream, so the dashboard never puts the login token in that URL (URLs end up in proxy and access logs). It exchanges the token for a random ticket that works once, within 30 seconds, and fetches a new one on every reconnect. `?token=` on the stream is no longer accepted.
 
 The API key is the real security boundary. `allowed_origins` is a soft DX filter — set `block_unknown_origins: true` on a project to hard-enforce it.
 
