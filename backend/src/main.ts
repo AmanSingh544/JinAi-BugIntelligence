@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import { PrismaExceptionFilter } from './shared/filters/prisma-exception.filter';
 import { ValidationPipe } from '@nestjs/common';
 import express from 'express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -32,6 +33,8 @@ async function bootstrap() {
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
   );
+  // Malformed ids, duplicates and missing records answer 400/409/404, not 500.
+  app.useGlobalFilters(new PrismaExceptionFilter());
 
   const config = new DocumentBuilder()
     .setTitle('Bug Intelligence API')
