@@ -91,6 +91,9 @@ class UpdateBugDto {
 
 const SCREENSHOT_DIR = resolve(process.cwd(), 'uploads', 'screenshots');
 
+/** Default cosine-distance cutoff for "Similar bugs". */
+const SIMILAR_BUGS_MAX_DISTANCE = 0.3;
+
 @ApiTags('bugs')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, TenantAuthGuard)
@@ -497,6 +500,7 @@ export class BugsController {
     @Param('projectId') projectId: string,
     @Param('bugId') bugId: string,
     @Query('limit') limit?: string,
+    @Query('maxDistance') maxDistance?: string,
   ): Promise<{ similar: SimilarBug[] }> {
     const bug = await this.prisma.bug.findFirst({
       where: { id: bugId, project_id: projectId, ...bugVisibilityWhere(false) },
@@ -508,6 +512,13 @@ export class BugsController {
     }
 
     const take = Math.min(parseInt(limit ?? '10', 10) || 10, 50);
+    // Cosine distance cutoff: without it every bug in the project is listed,
+    // however unrelated. 0 = identical, 1 = unrelated.
+    const parsedMax = parseFloat(maxDistance ?? '');
+    const maxDist =
+      Number.isFinite(parsedMax) && parsedMax > 0 && parsedMax <= 2
+        ? parsedMax
+        : SIMILAR_BUGS_MAX_DISTANCE;
 
     // Compare against the source error's vector inside Postgres. Reading the
     // vector into JS first returns it as a string ("[0.1,...]"), and
@@ -529,6 +540,7 @@ export class BugsController {
         AND e.id != ${bug.error.id}::uuid
         AND e.vector IS NOT NULL
         AND b.archived_at IS NULL
+        AND (e.vector <=> source.vector) <= ${maxDist}
       ORDER BY e.vector <=> source.vector
       LIMIT ${take}
     `;

@@ -682,7 +682,9 @@ export default function BugDetailPage() {
                   </div>
                   <div className="flex items-center gap-2.5 flex-shrink-0">
                     <SeverityBadge severity={s.severity ?? 'medium'} />
-                    <span className={cn(
+                    <span
+                      title={`Similarity ${((1 - s.distance) * 100).toFixed(1)}% (cosine distance ${s.distance.toFixed(3)})`}
+                      className={cn(
                       'text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded',
                       s.distance < 0.15
                         ? 'text-emerald-400 bg-emerald-500/10'
@@ -690,7 +692,7 @@ export default function BugDetailPage() {
                           ? 'text-amber-400 bg-amber-500/10'
                           : 'text-red-400 bg-red-500/10'
                     )}>
-                      {(s.distance * 100).toFixed(1)}%
+                      {Math.max(0, (1 - s.distance) * 100).toFixed(0)}% match
                     </span>
                   </div>
                 </Link>

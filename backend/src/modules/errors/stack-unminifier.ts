@@ -23,7 +23,9 @@ const sourcemapCache = new Map<
 >();
 const MAX_CACHE_SIZE = 20;
 
-async function getCachedConsumer(sourcemapPath: string): Promise<SourceMapConsumer | null> {
+async function getCachedConsumer(
+  sourcemapPath: string,
+): Promise<SourceMapConsumer | null> {
   const cached = sourcemapCache.get(sourcemapPath);
   if (cached) {
     cached.lastUsed = Date.now();
@@ -97,7 +99,9 @@ function parseStackFrames(stack: string): StackFrame[] {
   return frames;
 }
 
-export async function validateSourcemap(sourcemapPath: string): Promise<boolean> {
+export async function validateSourcemap(
+  sourcemapPath: string,
+): Promise<boolean> {
   const consumer = await getCachedConsumer(sourcemapPath);
   return consumer !== null;
 }
@@ -118,38 +122,53 @@ export async function unminifyStack(
   const result: string[] = [];
   let mappedAny = false;
 
+  // Map every frame first: a frame's original function name comes from the
+  // frame below it (its caller), whose position sits on the call expression
+  // and so maps to the callee's original name. The name at a frame's own
+  // position is just whatever identifier is there (e.g. `items`), not the
+  // enclosing function.
+  const mapped: (UnminifiedPosition | null)[] = [];
   for (const frame of frames) {
     const normalizedFile = normalizeMinifiedFilename(frame.file);
     const record = sourcemaps.get(normalizedFile);
-
     if (!record || !record.sourcemap_parsed) {
-      // No sourcemap for this frame — preserve original
-      result.push(frame.raw);
+      mapped.push(null); // No sourcemap for this frame
       continue;
     }
-
     const consumer = await getCachedConsumer(record.sourcemap_path);
     if (!consumer) {
-      // Failed to load consumer — preserve original
-      result.push(frame.raw);
+      mapped.push(null);
       continue;
     }
-
+    // Stack columns are 1-based; source-map columns are 0-based.
     const pos = consumer.originalPositionFor({
       line: frame.line,
-      column: frame.column,
+      column: Math.max(frame.column - 1, 0),
     });
-
-    if (pos.source) {
-      mappedAny = true;
-      result.push(
-        `at ${pos.name || frame.functionName} (${pos.source}:${pos.line}:${pos.column})`,
-      );
-    } else {
-      // Mapping returned no source — preserve original
-      result.push(frame.raw);
-    }
+    mapped.push(
+      pos.source && pos.line !== null
+        ? {
+            source: pos.source,
+            line: pos.line,
+            column: (pos.column ?? 0) + 1,
+            name: pos.name ?? undefined,
+          }
+        : null,
+    );
   }
+
+  frames.forEach((frame, i) => {
+    const pos = mapped[i];
+    if (!pos) {
+      result.push(frame.raw); // preserve original
+      return;
+    }
+    mappedAny = true;
+    const callerName = mapped[i + 1]?.name;
+    result.push(
+      `at ${callerName || frame.functionName} (${pos.source}:${pos.line}:${pos.column})`,
+    );
+  });
 
   return mappedAny ? result.join('\n') : null;
 }
