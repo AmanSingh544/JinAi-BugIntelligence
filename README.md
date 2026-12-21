@@ -28,6 +28,22 @@ The dashboard and extension follow the jinAi design system: dark theme by defaul
 |---|---|
 | ![Dashboard, light](docs/screenshots/06-dashboard-light.png) | ![Forgot password](docs/screenshots/03-forgot-password.png) |
 
+### Phones and tablets
+
+The dashboard works on any screen size. From 1024 px wide up (laptops and desktops) it looks and behaves exactly as above, with the docked sidebar you can drag to resize or collapse. Below 1024 px:
+
+- the sidebar becomes a slide-in menu, opened from the ☰ button in the header and closed by tapping outside it, swiping it left, pressing Esc or choosing a page;
+- the header keeps search and notifications, and the account avatar opens a menu with the theme switch, All projects and Sign out;
+- lists stack into cards, row actions wrap under each item, pagination shows "3 / 22", and the bulk-action bar floats at the bottom of the screen;
+- dialogs such as New project slide up from the bottom; notifications and search open full width;
+- buttons and links get finger-sized tap areas on touch screens, and form fields use 16 px text so phones don't zoom in.
+
+Motion is consistent across all sizes (sections and list items ease in, menus and sheets slide, the active sidebar item glides), and turns off for anyone whose device is set to reduce motion.
+
+| Bugs on a phone | Menu | Bug detail |
+|---|---|---|
+| ![Bugs list on a phone](docs/screenshots/11-phone-bugs.png) | ![Slide-in menu on a phone](docs/screenshots/12-phone-menu.png) | ![Bug detail on a phone](docs/screenshots/13-phone-bug-detail.png) |
+
 ### Loading states
 
 | Page loading overlay | Notifications loading |

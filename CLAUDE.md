@@ -125,6 +125,8 @@ Copy `backend/.env.example` as the starting point.
 
 ## Code Conventions
 
+- **Responsive dashboard**: base styles are for phones; `lg` (1024 px) and up is the laptop layout with the docked, resizable sidebar, and must stay unchanged. Below `lg` the sidebar is a drawer (`ProjectLayout` in `App.tsx`). Use `useIsDesktop`/`useIsSmUp` (`hooks/useMediaQuery.ts`) only where CSS can't do it. Touch sizing uses `pointer-coarse:`. Custom colour classes such as `bg-th-surface` or `text-th-2` are plain CSS, not Tailwind tokens, so `sm:bg-th-surface` does nothing: use `sm:bg-[var(--th-surface)]`. Entrance animations: `.anim-page`, `.anim-stagger`, `.anim-pop` in `index.css`, framer-motion elsewhere; `MotionConfig reducedMotion="user"` honours the OS setting
+
 - **ESLint**: flat config (`eslint.config.mjs`); TypeScript type-checking enabled; `no-explicit-any` is off, `no-floating-promises` is warn
 - **Prettier**: `.prettierrc` with `endOfLine: auto`
 - **Swagger**: auto-generated at `GET /api/v1/docs` from NestJS decorators — keep DTOs annotated
