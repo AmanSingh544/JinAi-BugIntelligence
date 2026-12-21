@@ -453,6 +453,12 @@ button:active, .card-hover, .skeleton {
 /* iOS zooms the page when a focused field's text is under 16px. */
 @media (max-width: 639px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+  /* The fixed 32px (h-8) fields are too short for 16px text and clip letters
+     like "g" and "y", so on phones single-line fields grow to fit it. */
+  input.input-th:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select.input-th {
+    height: auto !important; min-height: 2.5rem; line-height: 1.5;
+    padding-top: 0.375rem; padding-bottom: 0.375rem;
+  }
 }
 /* Wide content (stack traces, JSON, tables) scrolls inside its own box. */
 .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
