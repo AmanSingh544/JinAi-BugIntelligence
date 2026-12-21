@@ -28,7 +28,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-th-bg flex items-center justify-center p-6">
+    <div className="min-h-screen bg-th-bg flex items-center justify-center p-4 sm:p-6">
       <motion.div
         className="w-full max-w-sm"
         initial={{ opacity: 0, y: 12 }}

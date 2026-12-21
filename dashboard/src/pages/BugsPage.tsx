@@ -9,6 +9,7 @@ import { api, type Bug as BugType } from '../api';
 import { Pagination } from '../components/Pagination';
 import { useEventSource } from '../hooks/useEventSource';
 import { useAuth } from '../hooks/useAuth';
+import { useIsSmUp } from '../hooks/useMediaQuery';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Input';
@@ -34,6 +35,7 @@ export default function BugsPage() {
   // Links such as the Overview "Open" tile pre-set filters via the URL
   // (?statuses=open,dispatched&hasRegression=true).
   const [searchParams] = useSearchParams();
+  const isSmUp = useIsSmUp();
   const initialStatuses = (searchParams.get('statuses') ?? '')
     .split(',')
     .map((x) => x.trim())
@@ -131,12 +133,18 @@ export default function BugsPage() {
     }
   }
 
+  const toggleSelected = (id: string) => {
+    const next = new Set(selectedBugs);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    setSelectedBugs(next);
+  };
+
   return (
     <div className="h-full flex flex-col">
       {/* Toolbar */}
-      <div className="border-th bg-th-bg px-6 py-3 overflow-x-hidden">
+      <div className="border-th bg-th-bg px-4 sm:px-6 py-3 overflow-x-hidden">
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="relative flex-1 min-w-48 max-w-72">
+          <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-48 sm:max-w-72">
             <Input
               placeholder="Search bugs..."
               value={search}
@@ -148,7 +156,7 @@ export default function BugsPage() {
           <Select
             value={sortIdx}
             onChange={(e) => { setSortIdx(Number(e.target.value)); setPage(1); }}
-            className="w-38"
+            className="flex-1 sm:flex-none sm:w-38"
           >
             {SORT_OPTIONS.map((opt, i) => (
               <option key={i} value={i}>{opt.label}</option>
@@ -160,11 +168,12 @@ export default function BugsPage() {
             size="sm"
             onClick={() => setShowFilters((v) => !v)}
             className="relative"
+            aria-expanded={showFilters}
           >
             <SlidersHorizontal size={13} />
             Filters
             {activeFilters > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-th-accent text-[9px] font-bold text-white flex items-center justify-center">
+              <span className="anim-pop absolute -top-1 -right-1 w-4 h-4 rounded-full bg-th-accent text-[9px] font-bold text-white flex items-center justify-center">
                 {activeFilters}
               </span>
             )}
@@ -173,7 +182,7 @@ export default function BugsPage() {
           {activeFilters > 0 && (
             <button
               onClick={clearAllFilters}
-              className="flex items-center gap-1 text-xs text-th-3 hover:text-th-2 transition-colors duration-150"
+              className="flex items-center gap-1 text-xs text-th-3 hover:text-th-2 transition-colors duration-150 pointer-coarse:px-2 pointer-coarse:py-2.5"
             >
               <X size={11} />
               Clear
@@ -192,7 +201,7 @@ export default function BugsPage() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.15 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
               className="overflow-hidden"
             >
               <div className="pt-3 space-y-3 border-t border-th-sub mt-3">
@@ -200,13 +209,13 @@ export default function BugsPage() {
                 <div className="flex items-start gap-6 flex-wrap">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-[10px] font-semibold text-th-3 uppercase tracking-widest whitespace-nowrap">Severity</span>
-                    <div className="flex gap-1">
+                    <div className="flex gap-1 flex-wrap">
                       {SEVERITIES.map((s) => (
                         <button
                           key={s}
                           onClick={() => toggleSeverity(s)}
                           className={cn(
-                            'text-[11px] px-2.5 py-0.5 rounded-full border transition-all duration-150 capitalize',
+                            'text-[11px] px-2.5 py-0.5 pointer-coarse:px-3 pointer-coarse:py-1.5 rounded-full border transition-all duration-150 capitalize',
                             selectedSeverities.includes(s)
                               ? s === 'critical' ? 'bg-red-500/15 border-red-500/50 text-red-500'
                               : s === 'high' ? 'bg-orange-500/15 border-orange-500/50 text-orange-500'
@@ -231,7 +240,7 @@ export default function BugsPage() {
                           key={s}
                           onClick={() => toggleStatus(s)}
                           className={cn(
-                            'text-[11px] px-2.5 py-0.5 rounded-full border transition-all duration-150',
+                            'text-[11px] px-2.5 py-0.5 pointer-coarse:px-3 pointer-coarse:py-1.5 rounded-full border transition-all duration-150',
                             selectedStatuses.includes(s)
                               ? 'bg-th-accent/15 border-th-accent/50 text-th-accent'
                               : 'bg-transparent border-th text-th-3 hover:border-th hover:text-th-2'
@@ -246,13 +255,13 @@ export default function BugsPage() {
 
                 {/* Row 2: Date range + toggle flags */}
                 <div className="flex items-center gap-6 flex-wrap">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-[10px] font-semibold text-th-3 uppercase tracking-widest whitespace-nowrap">Date</span>
                     <input
                       type="date"
                       value={dateFrom}
                       onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
-                      className="h-6 bg-th-surface border border-th rounded px-2 text-[11px] text-th-2 focus:outline-none focus:border-th-accent"
+                      className="h-6 pointer-coarse:h-10 bg-th-surface border border-th rounded px-2 text-[11px] text-th-2 focus:outline-none focus:border-th-accent"
                       style={{ colorScheme: 'var(--th-color-scheme, normal)' }}
                     />
                     <span className="text-th-3 text-xs">→</span>
@@ -260,7 +269,7 @@ export default function BugsPage() {
                       type="date"
                       value={dateTo}
                       onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
-                      className="h-6 bg-th-surface border border-th rounded px-2 text-[11px] text-th-2 focus:outline-none focus:border-th-accent"
+                      className="h-6 pointer-coarse:h-10 bg-th-surface border border-th rounded px-2 text-[11px] text-th-2 focus:outline-none focus:border-th-accent"
                       style={{ colorScheme: 'var(--th-color-scheme, normal)' }}
                     />
                   </div>
@@ -278,7 +287,7 @@ export default function BugsPage() {
                         key={t.label}
                         onClick={() => t.set(!t.value)}
                         className={cn(
-                          'text-[11px] px-2.5 py-0.5 rounded-full border transition-all duration-150',
+                          'text-[11px] px-2.5 py-0.5 pointer-coarse:px-3 pointer-coarse:py-1.5 rounded-full border transition-all duration-150',
                           t.value
                             ? 'bg-th-surface-3 border-th-card-hov text-th'
                             : 'bg-transparent border-th text-th-3 hover:border-th hover:text-th-2'
@@ -315,20 +324,27 @@ export default function BugsPage() {
       <AnimatePresence>
         {selectedBugs.size > 0 && projectId && canResolve(projectId) && (
           <motion.div
-            initial={{ opacity: 0, y: -4 }}
+            initial={{ opacity: 0, y: isSmUp ? -4 : 24 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            className="flex items-center gap-3 px-6 py-2.5 bg-th-accent/10 border-b border-th-accent/20"
+            exit={{ opacity: 0, y: isSmUp ? -4 : 24 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            className={cn(
+              'flex items-center gap-3 px-4 sm:px-6 py-2.5 bg-th-accent/10 border-b border-th-accent/20',
+              // Phones: a floating bar at the bottom, in thumb reach
+              'max-sm:fixed max-sm:z-30 max-sm:inset-x-3 max-sm:bottom-3 max-sm:rounded-xl max-sm:border max-sm:shadow-2xl max-sm:bg-[var(--th-surface)] max-sm:border-th-accent/30 max-sm:py-3',
+            )}
+            role="region"
+            aria-label="Bulk actions"
           >
-            <span className="text-xs text-th-accent-3 font-medium">
+            <span className="text-xs text-th-accent-3 font-medium whitespace-nowrap">
               {selectedBugs.size} selected
             </span>
-            <div className="flex items-center gap-2 ml-auto">
-              <Select value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value)} className="w-32 h-7 text-xs">
+            <div className="flex items-center gap-2 ml-auto min-w-0">
+              <Select value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value)} className="w-28 sm:w-32 h-7 pointer-coarse:h-10 text-xs">
                 {BULK_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
               </Select>
               <Button size="sm" onClick={applyBulk} loading={bulkLoading}>Apply</Button>
-              <Button size="sm" variant="ghost" onClick={() => setSelectedBugs(new Set())}>
+              <Button size="sm" variant="ghost" onClick={() => setSelectedBugs(new Set())} aria-label="Clear selection">
                 <X size={12} />
               </Button>
             </div>
@@ -338,13 +354,13 @@ export default function BugsPage() {
 
       {/* Error */}
       {error && (
-        <div className="flex items-center gap-2 text-xs text-red-400 bg-red-500/10 border-b border-red-500/20 px-6 py-2">
+        <div className="flex items-center gap-2 text-xs text-red-400 bg-red-500/10 border-b border-red-500/20 px-4 sm:px-6 py-2">
           <AlertCircle size={12} /> {error}
         </div>
       )}
 
       {/* Bug list */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 py-4">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-4">
         {loading ? (
           <div className="space-y-2">
             {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
@@ -361,29 +377,30 @@ export default function BugsPage() {
               : undefined}
           />
         ) : (
-          <div className="space-y-1.5 max-w-100%">
+          <div className={cn('space-y-1.5 max-w-100%', selectedBugs.size > 0 && 'max-sm:pb-20')}>
             {bugs.map((b, i) => (
               <motion.div
                 key={b.id}
-                initial={{ opacity: 0, y: 4 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.02 }}
-                className="flex items-center gap-3"
+                transition={{ delay: Math.min(i, 12) * 0.025, duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                className="flex items-center gap-2 sm:gap-3"
               >
                 {projectId && !isViewer(projectId) && (
                   <div
+                    role="checkbox"
+                    aria-checked={selectedBugs.has(b.id)}
+                    aria-label={`Select bug: ${b.summary}`}
+                    tabIndex={0}
                     className={cn(
-                      'w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0 cursor-pointer transition-all duration-150',
-                      selectedBugs.has(b.id) ? 'bg-th-accent border-th-accent' : 'bg-th-surface border-th hover:border-th-card-hov'
+                      'w-3.5 h-3.5 pointer-coarse:w-5 pointer-coarse:h-5 rounded border flex items-center justify-center flex-shrink-0 cursor-pointer transition-all duration-150',
+                      selectedBugs.has(b.id) ? 'bg-th-accent border-th-accent scale-110' : 'bg-th-surface border-th hover:border-th-card-hov'
                     )}
-                    onClick={() => {
-                      const next = new Set(selectedBugs);
-                      if (next.has(b.id)) next.delete(b.id); else next.add(b.id);
-                      setSelectedBugs(next);
-                    }}
+                    onClick={() => toggleSelected(b.id)}
+                    onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleSelected(b.id); } }}
                   >
                     {selectedBugs.has(b.id) && (
-                      <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 12 12">
+                      <svg className="anim-pop w-2.5 h-2.5 pointer-coarse:w-3.5 pointer-coarse:h-3.5 text-white" fill="none" viewBox="0 0 12 12">
                         <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                       </svg>
                     )}
@@ -393,7 +410,8 @@ export default function BugsPage() {
                 <Link
                   to={`/projects/${projectId}/bugs/${b.id}`}
                   className={cn(
-                    'flex-1 flex items-start gap-3 px-4 py-3.5 rounded-lg bg-th-surface border border-th',
+                    'flex-1 min-w-0 flex items-start gap-3 px-3.5 sm:px-4 py-3.5 rounded-lg bg-th-surface border border-th',
+                    'pointer-fine:hover:-translate-y-px pointer-fine:hover:shadow-md active:scale-[0.995] motion-reduce:translate-none motion-reduce:scale-100',
                     'hover:border-th hover:bg-th-surface-2/50 transition-all duration-150 group',
                     b.archivedAt && 'opacity-50'
                   )}
@@ -442,7 +460,7 @@ export default function BugsPage() {
       </div>
 
       {/* Pagination */}
-      <div className="border-t border-th px-6 py-3">
+      <div className="border-t border-th px-4 sm:px-6 py-3">
         <Pagination page={page} limit={limit} total={total} onPageChange={setPage} />
       </div>
     </div>

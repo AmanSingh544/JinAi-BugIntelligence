@@ -92,7 +92,7 @@ export default function RulesPage() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="sticky top-0 z-10 bg-th-bg px-6 pt-2 pb-1 border-th-sub flex items-center justify-between">
+      <div className="sticky top-0 z-10 bg-th-bg px-4 sm:px-6 pt-2 pb-1 border-th-sub flex items-center justify-between gap-3">
         <div>
           <h1 className="text-base font-bold text-th">Rules</h1>
           <p className="text-xs text-th-3 mt-0.5">Automate actions based on error conditions</p>
@@ -104,7 +104,7 @@ export default function RulesPage() {
           </Button>
         )}
       </div>
-      <div className="p-6 max-w-100% mx-auto w-full">
+      <div className="p-4 sm:p-6 max-w-100% mx-auto w-full">
 
       {error && (
         <div className="flex items-center gap-2 text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-md px-3 py-2 mb-4">
@@ -123,7 +123,7 @@ export default function RulesPage() {
           >
             <Card>
               <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[11px] font-medium text-th-3 block mb-1.5">Rule Name</label>
                     <Input
@@ -194,7 +194,7 @@ export default function RulesPage() {
           action={canEdit ? <Button size="sm" variant="secondary" onClick={() => setShowAdd(true)}><Plus size={12} /> Add first rule</Button> : undefined}
         />
       ) : (
-        <div className="space-y-2">
+        <div className="anim-stagger space-y-2">
           {rules.map((r) => (
             <motion.div
               key={r.id}

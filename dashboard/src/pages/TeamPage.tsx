@@ -232,28 +232,28 @@ export default function TeamPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-8 space-y-6">
-      <div className="flex items-start justify-between gap-4">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6">
+      <div className="flex flex-col sm:flex-row items-start justify-between gap-2 sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-lg font-bold text-th flex items-center gap-2">
             <Users size={18} /> Team
           </h1>
           {editingName ? (
-            <form onSubmit={saveName} className="flex items-center gap-2 mt-2">
+            <form onSubmit={saveName} className="flex flex-wrap items-center gap-2 mt-2">
               <Input
                 aria-label="Workspace name"
                 value={nameDraft}
                 maxLength={100}
                 onChange={(e) => setNameDraft(e.target.value)}
                 autoFocus
-                className="w-64"
+                className="w-full sm:w-64"
               />
               <Button type="submit" size="sm" disabled={busy || !nameDraft.trim()}>Save</Button>
               <Button type="button" size="sm" variant="ghost" onClick={() => setEditingName(false)}>Cancel</Button>
             </form>
           ) : (
             <>
-              <p className="text-xs text-th-3 mt-1 flex items-center gap-1.5">
+              <p className="text-xs text-th-3 mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                 Workspace <span className="text-th-2 font-medium">{workspaceName || membership.tenantName}</span>
                 {isAdmin && (
                   <button
@@ -274,7 +274,7 @@ export default function TeamPage() {
             </>
           )}
         </div>
-        <Button variant="ghost" size="sm" onClick={leave} disabled={busy} className="shrink-0 whitespace-nowrap">
+        <Button variant="ghost" size="sm" onClick={leave} disabled={busy} className="shrink-0 whitespace-nowrap -ml-2.5 sm:ml-0">
           <LogOut size={13} /> Leave workspace
         </Button>
       </div>
@@ -288,7 +288,7 @@ export default function TeamPage() {
         <div role="status" className="text-xs text-green-400 bg-green-500/10 border border-green-500/20 rounded-md px-3 py-2 space-y-2">
           <div>{notice}</div>
           {shareLink && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
               <input
                 readOnly
                 aria-label="Invitation link"
@@ -315,7 +315,7 @@ export default function TeamPage() {
             <CardTitle>Invite someone</CardTitle>
           </CardHeader>
           <form onSubmit={invite} className="space-y-3">
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <Input
                 type="email"
                 aria-label="Email to invite"
@@ -330,7 +330,7 @@ export default function TeamPage() {
                 aria-label="Role for the invitation"
                 value={inviteRole}
                 onChange={(e) => setInviteRole(e.target.value as TenantRole)}
-                className="bg-th-surface-2 border border-th rounded-md px-2 text-xs text-th-2"
+                className="bg-th-surface-2 border border-th rounded-md px-2 h-11 sm:h-auto text-xs text-th-2"
               >
                 {assignableRoles.map((r) => (
                   <option key={r} value={r}>{ROLE_INFO[r].label}</option>
@@ -352,13 +352,13 @@ export default function TeamPage() {
         {loading && members.length === 0 ? (
           <p className="text-xs text-th-3">Loading…</p>
         ) : (
-          <ul className="divide-y divide-[var(--th-border)]">
+          <ul className="divide-y divide-[var(--th-border)] anim-stagger">
             {members.map((m) => {
               const self = m.userId === user?.id;
               const editable = canEditMember(m);
               return (
-                <li key={m.userId} className="flex items-center gap-3 py-2.5">
-                  <div className="flex-1 min-w-0">
+                <li key={m.userId} className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 py-2.5">
+                  <div className="flex-1 min-w-0 basis-full sm:basis-auto">
                     <div className="text-sm text-th truncate">
                       {m.email} {self && <span className="text-th-3 text-xs">(you)</span>}
                     </div>
@@ -372,7 +372,7 @@ export default function TeamPage() {
                       value={m.role}
                       disabled={busy}
                       onChange={(e) => void changeRole(m, e.target.value as TenantRole)}
-                      className="bg-th-surface-2 border border-th rounded-md px-2 py-1 text-xs text-th-2"
+                      className="bg-th-surface-2 border border-th rounded-md px-2 py-1 h-10 sm:h-auto text-xs text-th-2"
                     >
                       {assignableRoles.map((r) => (
                         <option key={r} value={r}>{ROLE_INFO[r].label}</option>
@@ -393,7 +393,7 @@ export default function TeamPage() {
                       disabled={busy}
                       title={`Remove ${m.email}`}
                       aria-label={`Remove ${m.email}`}
-                      className="p-1.5 rounded text-th-3 hover:text-red-400 hover:bg-red-500/10"
+                      className="p-1.5 rounded text-th-3 hover:text-red-400 hover:bg-red-500/10 ml-auto sm:ml-0"
                     >
                       <Trash2 size={13} />
                     </button>
@@ -413,13 +413,13 @@ export default function TeamPage() {
           {invites.length === 0 ? (
             <p className="text-xs text-th-3">No pending invitations.</p>
           ) : (
-            <ul className="divide-y divide-[var(--th-border)]">
+            <ul className="divide-y divide-[var(--th-border)] anim-stagger">
               {invites.map((inv) => {
                 const manageable = isOwner || inv.role !== 'owner';
                 return (
-                  <li key={inv.id} className="flex items-center gap-3 py-2.5">
+                  <li key={inv.id} className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1 py-2.5">
                     <Mail size={13} className="text-th-3 shrink-0" />
-                    <div className="flex-1 min-w-0">
+                    <div className="flex-1 min-w-0 basis-[calc(100%-2rem)] sm:basis-auto">
                       <div className="text-sm text-th truncate">{inv.email}</div>
                       <div className="text-[11px] text-th-3">
                         {ROLE_INFO[inv.role].label}
@@ -432,7 +432,7 @@ export default function TeamPage() {
                     </div>
                     {manageable && (
                       <>
-                        <Button type="button" size="sm" variant="ghost" onClick={() => void resend(inv)} disabled={busy}>
+                        <Button type="button" size="sm" variant="ghost" onClick={() => void resend(inv)} disabled={busy} className="ml-5 sm:ml-0">
                           <RefreshCw size={12} /> Resend
                         </Button>
                         <button

@@ -57,7 +57,7 @@ export default function SystemHealthPage() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="sticky top-0 z-10 bg-th-bg px-6 pt-2 pb-1 border-th-sub flex items-center justify-between">
+      <div className="sticky top-0 z-10 bg-th-bg px-4 sm:px-6 pt-2 pb-1 border-th-sub flex items-center justify-between gap-3">
         <div>
           <h1 className="text-base font-bold text-th">System Health</h1>
           <p className="text-xs text-th-3 mt-0.5">Pipeline and integration diagnostics</p>
@@ -66,7 +66,7 @@ export default function SystemHealthPage() {
           <RefreshCw size={12} /> Refresh
         </Button>
       </div>
-      <div className="p-6 max-w-100% mx-auto w-full">
+      <div className="p-4 sm:p-6 max-w-100% mx-auto w-full">
 
       {loading ? (
         <div className="space-y-4">
@@ -77,12 +77,12 @@ export default function SystemHealthPage() {
           {/* Fingerprint quality */}
           <div className="grid grid-cols-2 gap-3">
             <Card>
-              <CardHeader><CardTitle>Fingerprint Stability</CardTitle><span className="text-[10px] text-th-3">7 days</span></CardHeader>
+              <CardHeader className="flex-wrap gap-x-2 gap-y-0.5"><CardTitle>Fingerprint Stability</CardTitle><span className="text-[10px] text-th-3 whitespace-nowrap">7 days</span></CardHeader>
               <div className="text-3xl font-bold text-th tabular-nums mb-1">{stability?.stabilityScore ?? 0}%</div>
               <div className="text-xs text-th-3">{stability?.matchedErrors ?? 0} / {stability?.totalErrors ?? 0} matched</div>
             </Card>
             <Card>
-              <CardHeader><CardTitle>Duplicate Bug Rate</CardTitle><span className="text-[10px] text-th-3">30 days</span></CardHeader>
+              <CardHeader className="flex-wrap gap-x-2 gap-y-0.5"><CardTitle>Duplicate Bug Rate</CardTitle><span className="text-[10px] text-th-3 whitespace-nowrap">30 days</span></CardHeader>
               <div className="text-3xl font-bold text-th tabular-nums mb-1">{duplicates?.duplicateRate ?? 0}%</div>
               <div className="text-xs text-th-3">{duplicates?.duplicateBugs ?? 0} / {duplicates?.totalBugs ?? 0} shared fingerprint</div>
             </Card>
@@ -113,7 +113,7 @@ export default function SystemHealthPage() {
           <Card>
             <CardHeader><CardTitle>Integration Providers</CardTitle></CardHeader>
             {health?.providers && Object.keys(health.providers).length > 0 ? (
-              <div className="space-y-2">
+              <div className="anim-stagger space-y-2">
                 {Object.entries(health.providers).map(([id, stat]) => (
                   <div key={id} className="flex items-center justify-between px-3 py-2 bg-th-bg rounded-md">
                     <div className="flex items-center gap-2">
@@ -139,7 +139,7 @@ export default function SystemHealthPage() {
             {dlqJobs.length === 0 ? (
               <EmptyState icon={<CheckCircle2 size={16} />} title="All clear" description="No failed jobs in queue" className="py-6" />
             ) : (
-              <div className="space-y-2">
+              <div className="anim-stagger space-y-2">
                 {dlqJobs.map((job) => (
                   <div key={job.id} className="flex items-start justify-between gap-3 bg-th-bg rounded-md px-3 py-2.5">
                     <div className="min-w-0">

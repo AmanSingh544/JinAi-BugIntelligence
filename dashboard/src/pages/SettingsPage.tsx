@@ -217,11 +217,11 @@ export default function SettingsPage() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="sticky top-0 z-10 bg-th-bg px-6 pt-2 pb-1 border-th-sub flex items-center justify-between">
+      <div className="sticky top-0 z-10 bg-th-bg px-4 sm:px-6 pt-2 pb-1 border-th-sub flex items-center justify-between gap-3">
         <h1 className="text-base font-bold text-th">Settings</h1>
         <p className="text-xs text-th-3 mt-0.5">Configure your project</p>
       </div>
-      <div className="p-6 max-w-100% mx-auto w-full">
+      <div className="p-4 sm:p-6 max-w-100% mx-auto w-full">
 
         {/* Feedback toast */}
         <AnimatePresence>
@@ -249,8 +249,8 @@ export default function SettingsPage() {
           <div className="space-y-6">
             {/* Notification channels */}
             <section>
-              <div className="flex items-center justify-between mb-3">
-                <div>
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div className="min-w-0">
                   <h2 className="text-sm font-semibold text-th">Notification Channels</h2>
                   <p className="text-[11px] text-th-3 mt-0.5">Receive alerts via Slack, email, or Teams</p>
                 </div>
@@ -273,7 +273,7 @@ export default function SettingsPage() {
                   >
                     <Card>
                       <div className="space-y-3">
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
                             <label className="text-[11px] font-medium text-th-3 block mb-1.5">Provider</label>
                             <Select value={channelProvider} onChange={(e) => setChannelProvider(e.target.value)} className="w-full">
@@ -318,13 +318,13 @@ export default function SettingsPage() {
                   description="Add Slack, Teams, or email channels to receive bug alerts."
                 />
               ) : (
-                <div className="space-y-2">
+                <div className="anim-stagger space-y-2">
                   {channels.map((ch) => (
                     <div key={ch.id} className="flex items-center justify-between gap-3 bg-th-surface border border-th rounded-lg px-4 py-3">
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
                         <div className={cn('w-2 h-2 rounded-full', ch.is_active ? 'bg-green-400' : 'bg-th-3')} />
                         <div>
-                          <div className="text-xs font-medium text-th">{ch.name}</div>
+                          <div className="text-xs font-medium text-th truncate">{ch.name}</div>
                           <div className="text-[10px] text-th-3 capitalize">{ch.provider_id}</div>
                         </div>
                       </div>
@@ -333,7 +333,7 @@ export default function SettingsPage() {
                           <button
                             onClick={() => void toggleChannelActive(ch.id, ch.is_active)}
                             className={cn(
-                              'text-[11px] font-medium px-2 py-0.5 rounded border transition-colors duration-150',
+                              'text-[11px] font-medium px-2 py-0.5 pointer-coarse:py-1.5 rounded border transition-colors duration-150',
                               ch.is_active
                                 ? 'bg-green-500/10 text-green-400 border-green-500/20 hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/20'
                                 : 'bg-th-surface-2 text-th-3 border-th hover:bg-green-500/10 hover:text-green-400 hover:border-green-500/20'
@@ -342,7 +342,7 @@ export default function SettingsPage() {
                             {ch.is_active ? 'Active' : 'Inactive'}
                           </button>
                           <Button size="xs" variant="ghost" onClick={() => void testChannel(ch.id)}>Test</Button>
-                          <Button size="xs" variant="danger" onClick={() => void deleteChannel(ch.id)}>
+                          <Button size="xs" variant="danger" onClick={() => void deleteChannel(ch.id)} aria-label={`Delete channel ${ch.name}`}>
                             <Trash2 size={10} />
                           </Button>
                         </div>
@@ -360,7 +360,7 @@ export default function SettingsPage() {
                 <p className="text-[11px] text-th-3 mt-0.5">Manage storage of historical bug data</p>
               </div>
               <Card>
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-col sm:flex-row items-start justify-between gap-3 sm:gap-4">
                   <div className="flex items-start gap-3">
                     <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center flex-shrink-0">
                       <Archive size={14} className="text-amber-400" />
@@ -395,8 +395,8 @@ export default function SettingsPage() {
 
             {/* Autofix Repository */}
             <section>
-              <div className="flex items-center justify-between mb-3">
-                <div>
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div className="min-w-0">
                   <h2 className="text-sm font-semibold text-th flex items-center gap-2">
                     <Wrench size={13} className="text-emerald-400" /> Autofix Repository
                   </h2>
@@ -414,13 +414,13 @@ export default function SettingsPage() {
                 <div className="h-16 skeleton rounded-lg" />
               ) : repo ? (
                 <Card>
-                  <div className="flex items-start justify-between gap-4 mb-4">
-                    <div className="flex items-center gap-3">
+                  <div className="flex flex-col sm:flex-row items-start justify-between gap-3 sm:gap-4 mb-4">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center flex-shrink-0">
                         <GitBranch size={14} className="text-emerald-400" />
                       </div>
-                      <div>
-                        <div className="text-sm font-semibold text-th font-mono">{repo.github_owner}/{repo.github_repo}</div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-th font-mono break-all">{repo.github_owner}/{repo.github_repo}</div>
                         <div className="text-[10px] text-th-3">branch: {repo.default_branch} · installation: {repo.installation_id}</div>
                       </div>
                     </div>
@@ -438,7 +438,7 @@ export default function SettingsPage() {
 
                   {/* Editable settings */}
                   <div className="space-y-3 pt-3 border-t border-th-sub">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="text-[11px] font-medium text-th-3 block mb-1.5">Min Severity for Autofix</label>
                         <Select
@@ -531,7 +531,7 @@ export default function SettingsPage() {
                       >
                         <Card>
                           <div className="space-y-3">
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                               <div>
                                 <label className="text-[11px] font-medium text-th-3 block mb-1.5">GitHub Owner</label>
                                 <Input placeholder="acme-corp" value={repoForm.github_owner} onChange={(e) => setRepoForm((p) => ({ ...p, github_owner: e.target.value }))} />
@@ -594,7 +594,7 @@ export default function SettingsPage() {
                 <h2 className="text-sm font-semibold text-th">Environments</h2>
                 <p className="text-[11px] text-th-3 mt-0.5">Configure capture and replay settings per environment</p>
               </div>
-              <div className="space-y-3">
+              <div className="anim-stagger space-y-3">
                 {envs.map((env) => (
                   <Card key={env.id}>
                     <CardHeader>
@@ -612,7 +612,7 @@ export default function SettingsPage() {
 
                     <div className="space-y-4">
                       {/* Toggles */}
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <ToggleRow
                           label="Session Replay"
                           description="Record user sessions"
@@ -632,7 +632,7 @@ export default function SettingsPage() {
                       {/* Sampling */}
                       <div>
                         <div className="text-[10px] font-semibold text-th-3 uppercase tracking-widest mb-2">Sampling Rates</div>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                           {[
                             { key: 'sampling_click', label: 'Click', value: env.sampling_click },
                             { key: 'sampling_navigation', label: 'Navigation', value: env.sampling_navigation },

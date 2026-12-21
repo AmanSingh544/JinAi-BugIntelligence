@@ -74,11 +74,11 @@ export default function OverviewPage() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="sticky top-0 z-10 bg-th-bg px-6 pt-2 pb-1 border-th-sub flex items-center justify-between">
+      <div className="sticky top-0 z-10 bg-th-bg px-4 sm:px-6 pt-2 pb-1 border-th-sub flex items-center justify-between gap-3">
         <h1 className="text-base font-bold text-th">Overview</h1>
         <p className="text-xs text-th-3 mt-0.5">Project health at a glance</p>
       </div>
-      <div className="p-6 max-w-100% mx-auto w-full">
+      <div className="p-4 sm:p-6 max-w-100% mx-auto w-full">
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">

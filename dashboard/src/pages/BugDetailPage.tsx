@@ -274,19 +274,36 @@ export default function BugDetailPage() {
   }
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Scroll only the chat box to its newest message. scrollIntoView would
+    // also scroll the whole page, jumping past the bug details on open.
+    const box = chatEndRef.current?.parentElement;
+    box?.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
   }, [chatMessages, chatLoading]);
 
   useEffect(() => {
     if (!replayRef.current || !replayEvents || replayEvents.length === 0) return;
     if (!Array.isArray(replayEvents) || replayEvents.some((e) => !e || typeof e !== 'object')) return;
-    const width = Math.min(replayRef.current.clientWidth, 900);
-    const height = Math.round(width * 0.5625);
+    const container = replayRef.current;
+    const sizeFor = (w: number) => {
+      const width = Math.max(240, Math.min(Math.floor(w), 900));
+      return { width, height: Math.round(width * 0.5625) };
+    };
+    let size = sizeFor(container.clientWidth);
     const player = new rrwebPlayer({
-      target: replayRef.current,
-      props: { events: replayEvents as any[], width, height, autoPlay: false, showController: true, maxScale: 1 },
+      target: container,
+      props: { events: replayEvents as any[], ...size, autoPlay: false, showController: true, maxScale: 1 },
     });
-    return () => { (player as unknown as { $destroy(): void }).$destroy(); };
+    // Follow the container when the window resizes or a phone rotates.
+    const p = player as unknown as { $set(props: object): void; triggerResize(): void; $destroy(): void };
+    const ro = new ResizeObserver(() => {
+      const next = sizeFor(container.clientWidth);
+      if (Math.abs(next.width - size.width) < 8) return;
+      size = next;
+      p.$set(size);
+      p.triggerResize();
+    });
+    ro.observe(container);
+    return () => { ro.disconnect(); p.$destroy(); };
   }, [replayEvents]);
 
   async function setStatus(status: string) {
@@ -356,7 +373,7 @@ export default function BugDetailPage() {
   );
 
   if (!bug) return (
-    <div className="p-6 space-y-3 max-w-100% mx-auto">
+    <div className="p-4 sm:p-6 space-y-3 max-w-100% mx-auto">
       {Array.from({ length: 5 }).map((_, i) => (
         <div key={i} className="h-24 skeleton rounded-lg" style={{ animationDelay: `${i * 60}ms` }} />
       ))}
@@ -364,7 +381,7 @@ export default function BugDetailPage() {
   );
 
   return (
-    <div className="max-w-100% mx-auto px-6 py-6 space-y-4">
+    <div className="max-w-100% mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-4">
 
       {/* ── Breadcrumb ── */}
       <motion.div
@@ -377,7 +394,7 @@ export default function BugDetailPage() {
           <ArrowLeft size={12} /> Bugs
         </Link>
         <ChevronRight size={10} className="text-th-3" />
-        <span className="text-th-3 truncate max-w-xs">{bug.summary}</span>
+        <span className="text-th-3 truncate max-w-[55vw] sm:max-w-xs">{bug.summary}</span>
       </motion.div>
 
       {actionError && (
@@ -390,18 +407,18 @@ export default function BugDetailPage() {
       {/* ── Header card ── */}
       <FadeUp delay={0}>
         <Card className="card-hover">
-          <div className="flex items-start justify-between gap-4 mb-3">
+          <div className="flex flex-col-reverse sm:flex-row items-start justify-between gap-2 sm:gap-4 mb-3">
             {editing ? (
               <input
                 value={draft.summary}
                 onChange={(e) => setDraft((d) => ({ ...d, summary: e.target.value }))}
                 maxLength={500}
-                className="flex-1 text-[15px] font-bold text-th leading-snug bg-th-surface-2 border border-th rounded-md px-2 py-1 focus:outline-none focus:border-th-accent/50"
+                className="w-full sm:w-auto flex-1 text-[15px] font-bold text-th leading-snug bg-th-surface-2 border border-th rounded-md px-2 py-1 focus:outline-none focus:border-th-accent/50"
               />
             ) : (
               <h1 className="text-[15px] font-bold text-th leading-snug flex-1">{bug.summary}</h1>
             )}
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
               {bug.archivedAt && (
                 <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-th-surface-3 text-th-3 uppercase tracking-wider">Archived</span>
               )}

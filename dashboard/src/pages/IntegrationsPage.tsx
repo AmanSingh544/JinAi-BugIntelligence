@@ -181,7 +181,7 @@ export default function IntegrationsPage() {
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="sticky top-0 z-10 bg-th-bg px-6 pt-2 pb-1 border-th-sub flex items-center justify-between">
+      <div className="sticky top-0 z-10 bg-th-bg px-4 sm:px-6 pt-2 pb-1 border-th-sub flex items-center justify-between gap-3">
         <div>
           <h1 className="text-base font-bold text-th">Integrations</h1>
           <p className="text-xs text-th-3 mt-0.5">Connect external services for bug dispatch</p>
@@ -196,7 +196,7 @@ export default function IntegrationsPage() {
           </Button>
         )}
       </div>
-      <div className="p-6 max-w-100% mx-auto w-full">
+      <div className="p-4 sm:p-6 max-w-100% mx-auto w-full">
 
       {/* Add form */}
       <AnimatePresence>
@@ -279,7 +279,7 @@ export default function IntegrationsPage() {
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.04 }}
-                className="bg-th-surface border border-th rounded-lg px-4 py-3.5 flex items-center justify-between gap-4"
+                className="bg-th-surface border border-th rounded-lg px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 card-hover"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className={cn(
@@ -292,11 +292,11 @@ export default function IntegrationsPage() {
                   </div>
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-th">{schema?.name ?? integration.provider_id}</div>
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <div className={cn('w-1.5 h-1.5 rounded-full', integration.is_active ? 'bg-green-400' : 'bg-th-3')} />
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
+                      <div className={cn('w-1.5 h-1.5 rounded-full transition-colors duration-300', integration.is_active ? 'bg-green-400' : 'bg-th-3')} />
                       <span className="text-[11px] text-th-3">{integration.is_active ? 'Active' : 'Inactive'}</span>
                       {msg && (
-                        <span className={cn('flex items-center gap-1 text-[11px] ml-2', msg.ok ? 'text-green-400' : 'text-red-400')}>
+                        <span className={cn('anim-pop flex items-center gap-1 text-[11px] sm:ml-2', msg.ok ? 'text-green-400' : 'text-red-400')}>
                           {msg.ok ? <CheckCircle2 size={11} /> : <AlertCircle size={11} />}
                           {msg.msg}
                         </span>
@@ -306,7 +306,7 @@ export default function IntegrationsPage() {
                 </div>
 
                 {canManage(projectId ?? '') && (
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <div className="flex items-center gap-1.5 flex-shrink-0 pl-11 sm:pl-0">
                     <Button
                       size="xs"
                       variant="secondary"
@@ -326,6 +326,7 @@ export default function IntegrationsPage() {
                       size="xs"
                       variant="danger"
                       onClick={() => void deleteIntegration(integration.id)}
+                      aria-label="Delete integration"
                     >
                       <Trash2 size={11} />
                     </Button>

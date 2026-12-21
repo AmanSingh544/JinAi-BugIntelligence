@@ -152,11 +152,11 @@ export default function InvitePage() {
   return (
     <div className="min-h-screen bg-th-bg flex flex-col">
       <header className="border-b border-th bg-th-sidebar">
-        <div className="mx-auto px-6 h-14 flex items-center">
+        <div className="mx-auto px-4 sm:px-6 h-14 flex items-center">
           <JinniLogo size={28} variant="wordmark" />
         </div>
       </header>
-      <div className="flex-1 flex items-start justify-center px-6 py-16">
+      <div className="flex-1 flex items-start justify-center px-4 sm:px-6 py-16">
         <Card hover={false} className="w-full max-w-md">
           {body()}
         </Card>

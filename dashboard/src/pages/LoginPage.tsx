@@ -82,21 +82,22 @@ export default function LoginPage() {
       </div>
 
       {/* ── Top bar ── */}
-      <div className="relative z-10 flex items-center justify-between px-10 py-3 flex-shrink-0">
+      <div className="relative z-10 flex items-center justify-between px-5 sm:px-10 py-3 flex-shrink-0">
         <JinniLogo size={28} variant="wordmark" />
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={toggleTheme}
             title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="w-7 h-7 flex items-center justify-center rounded-md text-th-3 hover:text-th-2 hover:bg-th-surface-2 transition-colors duration-150"
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="w-10 h-10 lg:w-7 lg:h-7 flex items-center justify-center rounded-md text-th-3 hover:text-th-2 hover:bg-th-surface-2 transition-colors duration-150"
           >
             {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
           </button>
         <button
           type="button"
           onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}
-          className="text-xs text-th-3 hover:text-th transition-colors duration-150"
+          className="text-xs text-th-3 hover:text-th transition-colors duration-150 py-3 lg:py-0"
         >
           {mode === 'login' ? 'New here?' : 'Have an account?'}
           <span className="ml-1.5 text-th-accent-3 font-medium underline underline-offset-2">
@@ -108,11 +109,11 @@ export default function LoginPage() {
 
       {/* ── Main content ── */}
       <div className="relative z-10 flex-1 flex items-center">
-        <div className="w-full max-w-5xl mx-auto px-10 flex items-center gap-12">
+        <div className="w-full max-w-5xl mx-auto px-5 sm:px-10 py-6 lg:py-0 flex items-center justify-center lg:justify-start gap-12">
 
           {/* ── Left — editorial + genie as bg ── */}
           <motion.div
-            className="lg:flex flex-col flex-1 min-w-0 relative"
+            className="hidden lg:flex flex-col flex-1 min-w-0 relative"
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.45, ease: 'easeOut' }}
@@ -203,15 +204,21 @@ export default function LoginPage() {
 
           {/* ── Right — form ── */}
           <motion.div
-            className="w-full max-w-[350px] flex-shrink-0"
+            className="w-full max-w-[400px] lg:max-w-[350px] flex-shrink-0"
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.45, ease: 'easeOut', delay: 0.1 }}
           >
-            {/* Mobile logo */}
-            {/* <div className="mb-8 lg:hidden">
-              <JinniLogo size={28} variant="wordmark" />
-            </div> */}
+            {/* Phones and tablets: a one-line pitch instead of the editorial panel */}
+            <div className="lg:hidden mb-6">
+              <div className="flex items-center gap-1.5 w-fit px-2 py-0.5 rounded-full border border-th-accent/30 bg-th-accent/10 mb-3">
+                <div className="w-1.5 h-1.5 rounded-full bg-th-accent-3 animate-pulse" />
+                <span className="text-[10px] text-th-accent-3 font-medium tracking-widest uppercase">AI Error Intelligence</span>
+              </div>
+              <p className="text-sm text-th-3 leading-relaxed">
+                Catch bugs before users ever do. Every error analyzed, clustered and dispatched automatically.
+              </p>
+            </div>
 
             <AnimatePresence mode="wait">
               <motion.div
@@ -234,7 +241,7 @@ export default function LoginPage() {
             <div className="space-y-2 mb-4">
               <a
                 href={`${API_BASE}/auth/google`}
-                className="flex items-center gap-3 h-9 px-4 rounded-md border border-th bg-th-surface-2 text-xs text-th-2 hover:border-th-card-hov hover:bg-th-surface-3 transition-all duration-150 group"
+                className="flex items-center gap-3 h-11 lg:h-9 px-4 rounded-md border border-th bg-th-surface-2 text-sm lg:text-xs text-th-2 hover:border-th-card-hov hover:bg-th-surface-3 transition-all duration-150 group"
               >
                 <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
                   <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -247,7 +254,7 @@ export default function LoginPage() {
               </a>
               <a
                 href={`${API_BASE}/auth/github`}
-                className="flex items-center gap-3 h-9 px-4 rounded-md border border-th bg-th-surface-2 text-xs text-th-2 hover:border-th-card-hov hover:bg-th-surface-3 transition-all duration-150 group"
+                className="flex items-center gap-3 h-11 lg:h-9 px-4 rounded-md border border-th bg-th-surface-2 text-sm lg:text-xs text-th-2 hover:border-th-card-hov hover:bg-th-surface-3 transition-all duration-150 group"
               >
                 <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M12 0C5.37 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.6.113.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/>
@@ -338,7 +345,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="relative w-full h-9 rounded-md text-sm font-semibold text-white bg-th-accent hover:bg-th-accent-2 shadow-sm overflow-hidden transition-colors duration-150 disabled:opacity-60 disabled:cursor-not-allowed mt-1"
+                className="relative w-full h-11 lg:h-9 rounded-md text-sm font-semibold text-white bg-th-accent hover:bg-th-accent-2 shadow-sm overflow-hidden transition-colors duration-150 disabled:opacity-60 disabled:cursor-not-allowed mt-1"
               >
                 <span className="relative flex items-center justify-center gap-2">
                   {loading ? (

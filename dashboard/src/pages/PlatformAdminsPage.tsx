@@ -94,7 +94,7 @@ export default function PlatformAdminsPage() {
   return (
     <div className="min-h-screen bg-th-bg">
       <header className="border-b border-th bg-th-sidebar">
-        <div className="mx-auto px-6 h-14 flex items-center justify-between">
+        <div className="mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <JinniLogo size={28} variant="wordmark" />
           <Link to="/" className="flex items-center gap-1 text-xs text-th-3 hover:text-th-2">
             <ArrowLeft size={13} /> Projects
@@ -102,7 +102,7 @@ export default function PlatformAdminsPage() {
         </div>
       </header>
 
-      <div className="max-w-3xl mx-auto px-6 py-10 space-y-6">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div>
           <h1 className="text-lg font-bold text-th flex items-center gap-2">
             <ShieldCheck size={18} /> Platform admins
@@ -154,7 +154,7 @@ export default function PlatformAdminsPage() {
           {loading ? (
             <p className="text-xs text-th-3">Loading…</p>
           ) : (
-            <ul className="divide-y divide-[var(--th-border)]">
+            <ul className="anim-stagger divide-y divide-[var(--th-border)]">
               {admins.map((a) => (
                 <li key={a.id} className="flex items-center justify-between py-2 gap-3">
                   <div className="min-w-0">
@@ -185,7 +185,7 @@ export default function PlatformAdminsPage() {
           {audit.length === 0 ? (
             <p className="text-xs text-th-3">No changes yet.</p>
           ) : (
-            <ul className="space-y-1.5">
+            <ul className="anim-stagger space-y-1.5">
               {audit.map((entry) => (
                 <li key={entry.id} className="text-xs text-th-2">
                   <span className="text-th-3">{formatDateTime(entry.created_at)}</span>{' '}

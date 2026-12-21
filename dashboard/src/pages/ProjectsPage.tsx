@@ -9,6 +9,7 @@ import { Input } from '../components/ui/Input';
 import { formatDate } from '../lib/utils';
 import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../hooks/useAuth';
+import { useIsSmUp } from '../hooks/useMediaQuery';
 
 export default function ProjectsPage() {
   const { theme, toggleTheme } = useTheme();
@@ -17,6 +18,7 @@ export default function ProjectsPage() {
   // show the buttons to them.
   const manageableWorkspaces = memberships.filter((m) => m.role === 'owner' || m.role === 'admin');
   const canCreateProject = manageableWorkspaces.length > 0;
+  const isSmUp = useIsSmUp();
   const [workspaceId, setWorkspaceId] = useState('');
   const [projects, setProjects] = useState<Project[]>([]);
   const [name, setName] = useState('');
@@ -97,21 +99,23 @@ export default function ProjectsPage() {
     <div className="min-h-screen bg-th-bg">
       {/* Top bar */}
       <header className="border-b border-th bg-th-sidebar">
-        <div className="max-w-100% mx-auto px-6 h-14 flex items-center justify-between">
+        <div className="max-w-100% mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <JinniLogo size={28} variant="wordmark" />
           <div className="flex items-center gap-2">
             {user?.isPlatformAdmin && (
               <Link
                 to="/platform/admins"
-                className="flex items-center gap-1 text-xs text-th-3 hover:text-th-2 px-2 h-7 rounded-md hover:bg-th-surface-2 transition-colors duration-150"
+                aria-label="Platform admins"
+                className="flex items-center gap-1 text-xs text-th-3 hover:text-th-2 px-2 h-10 sm:h-7 rounded-md hover:bg-th-surface-2 transition-colors duration-150"
               >
-                <ShieldCheck size={13} /> Platform admins
+                <ShieldCheck size={13} /> <span className="hidden sm:inline">Platform admins</span>
               </Link>
             )}
             <button
               onClick={toggleTheme}
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="w-7 h-7 flex items-center justify-center rounded-md text-th-3 hover:text-th-2 hover:bg-th-surface-2 transition-colors duration-150"
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="w-10 h-10 sm:w-7 sm:h-7 flex items-center justify-center rounded-md text-th-3 hover:text-th-2 hover:bg-th-surface-2 transition-colors duration-150"
             >
               {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
             </button>
@@ -125,7 +129,7 @@ export default function ProjectsPage() {
         </div>
       </header>
 
-      <div className="max-w-100% mx-auto px-6 py-10">
+      <div className="max-w-100% mx-auto px-4 sm:px-6 py-6 sm:py-10">
         {/* API Key reveal */}
         <AnimatePresence>
           {newKey && (
@@ -183,19 +187,24 @@ export default function ProjectsPage() {
                 onClick={() => setShowForm(false)}
               />
               <motion.div
-                className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md z-50"
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.15 }}
+                role="dialog"
+                aria-modal="true"
+                aria-label="New project"
+                // Phones: a sheet that slides up from the bottom. Larger screens: a centered dialog.
+                className="fixed inset-x-0 bottom-0 sm:bottom-auto sm:inset-x-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-md z-50"
+                initial={isSmUp ? { opacity: 0, scale: 0.95 } : { y: '100%' }}
+                animate={isSmUp ? { opacity: 1, scale: 1 } : { y: 0 }}
+                exit={isSmUp ? { opacity: 0, scale: 0.95 } : { y: '100%' }}
+                transition={isSmUp ? { duration: 0.18, ease: [0.16, 1, 0.3, 1] } : { duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
               >
-                <div className="bg-th-surface border border-th rounded-xl shadow-2xl p-6">
+                <div className="bg-th-surface border border-th rounded-t-2xl sm:rounded-xl shadow-2xl p-4 sm:p-6 pb-safe">
+                  <div className="sm:hidden mx-auto -mt-1 mb-3 h-1 w-10 rounded-full bg-th-surface-3" aria-hidden="true" />
                   <div className="flex items-center justify-between mb-5">
                     <div>
                       <h2 className="text-sm font-bold text-th">New Project</h2>
                       <p className="text-xs text-th-3 mt-0.5">Set up error monitoring for your app</p>
                     </div>
-                    <button onClick={() => setShowForm(false)} className="text-th-3 hover:text-th-2 transition-colors duration-150">
+                    <button onClick={() => setShowForm(false)} aria-label="Close" className="text-th-3 hover:text-th-2 transition-colors duration-150 w-10 h-10 sm:w-auto sm:h-auto flex items-center justify-center">
                       <X size={14} />
                     </button>
                   </div>
@@ -269,7 +278,7 @@ export default function ProjectsPage() {
         ) : (
           <div className="space-y-8">
             {projects.length === 0 && !canCreateProject && (
-              <div className="rounded-lg border border-th bg-th-surface p-6 text-sm text-th-2">
+              <div className="rounded-lg border border-th bg-th-surface p-4 sm:p-6 text-sm text-th-2">
                 <div className="font-semibold text-th mb-1">No projects yet</div>
                 <p className="text-xs text-th-3">
                   You're not a member of any workspace with projects. Ask a workspace admin to invite you, then open the link in the invitation email.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { GitBranch, ChevronDown, ChevronUp, CheckCircle2, XCircle, FileCode, Terminal } from 'lucide-react';
+import { GitBranch, ChevronDown, CheckCircle2, XCircle, FileCode, Terminal } from 'lucide-react';
 import { api, type Release, type ReleaseSourcemap } from '../api';
 import { Pagination } from '../components/Pagination';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -62,11 +62,11 @@ export default function ReleasesPage() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="sticky top-0 z-10 bg-th-bg px-6 pt-2 pb-1 border-th-sub flex items-center justify-between">
+      <div className="sticky top-0 z-10 bg-th-bg px-4 sm:px-6 pt-2 pb-1 border-th-sub flex items-center justify-between gap-3">
         <h1 className="text-base font-bold text-th">Releases</h1>
         <p className="text-xs text-th-3 mt-0.5">{total.toLocaleString()} release{total !== 1 ? 's' : ''} tracked</p>
       </div>
-      <div className="flex-1 overflow-y-auto p-6 max-w-100% mx-auto w-full">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 max-w-100% mx-auto w-full">
 
       {/* Setup hint */}
       <div className="flex items-start gap-3 bg-th-surface border border-th rounded-lg px-4 py-3 mb-5">
@@ -106,8 +106,8 @@ export default function ReleasesPage() {
                 className="w-full flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-th-surface-2/30 transition-colors duration-150"
                 onClick={() => void toggleSourcemaps(r.id)}
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-7 h-7 rounded-md bg-th-surface-2 border border-th flex items-center justify-center">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-7 h-7 rounded-md bg-th-surface-2 border border-th flex items-center justify-center flex-shrink-0">
                     <GitBranch size={13} className="text-th-2" />
                   </div>
                   <div className="text-left">
@@ -116,8 +116,10 @@ export default function ReleasesPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 text-th-3">
-                  <span className="text-[11px]">sourcemaps</span>
-                  {r._sourcemapsExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                  <span className="text-[11px] hidden min-[360px]:inline">sourcemaps</span>
+                  <motion.span className="flex" animate={{ rotate: r._sourcemapsExpanded ? 180 : 0 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}>
+                    <ChevronDown size={13} />
+                  </motion.span>
                 </div>
               </button>
 
@@ -127,7 +129,7 @@ export default function ReleasesPage() {
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.2 }}
+                    transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                     className="overflow-hidden"
                   >
                     <div className="border-t border-th px-4 py-3">
@@ -143,7 +145,7 @@ export default function ReleasesPage() {
                         />
                       ) : (
                         <div className="overflow-x-auto">
-                          <table className="w-full text-xs">
+                          <table className="w-full min-w-[480px] text-xs">
                             <thead>
                               <tr className="text-left">
                                 <th className="text-[10px] font-semibold text-th-3 uppercase tracking-widest pb-2 pr-4">File</th>
@@ -184,7 +186,7 @@ export default function ReleasesPage() {
 
       </div>
 
-      <div className="border-t border-th px-6 py-3">
+      <div className="border-t border-th px-4 sm:px-6 py-3">
         <Pagination page={page} limit={limit} total={total} onPageChange={setPage} />
       </div>
     </div>
