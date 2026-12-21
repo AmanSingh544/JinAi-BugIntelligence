@@ -383,6 +383,81 @@ button:active, .card-hover, .skeleton {
   transition: inherit;
 }
 
+/* ── Motion system ───────────────────────────────────────────────────────── */
+/* One easing for everything that enters: fast start, soft landing.            */
+/* Entrance keyframes end on `transform: none` and use backwards fill, so once  */
+/* an element has arrived it keeps no transform (a leftover transform would     */
+/* trap position:fixed children such as drawers and dialogs).                  */
+:root {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-drawer:   cubic-bezier(0.32, 0.72, 0, 1);
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Page sections arrive one after another (header, toolbar, content...). */
+.anim-page > * > * { animation: rise-in 0.42s var(--ease-out-expo) backwards; }
+.anim-page > * > *:nth-child(2) { animation-delay: 0.04s; }
+.anim-page > * > *:nth-child(3) { animation-delay: 0.08s; }
+.anim-page > * > *:nth-child(4) { animation-delay: 0.12s; }
+.anim-page > * > *:nth-child(5) { animation-delay: 0.16s; }
+.anim-page > * > *:nth-child(n+6) { animation-delay: 0.20s; }
+
+/* Lists and grids: items cascade in as they load. */
+.anim-stagger > * { animation: rise-in 0.38s var(--ease-out-expo) backwards; }
+.anim-stagger > *:nth-child(2)  { animation-delay: 0.03s; }
+.anim-stagger > *:nth-child(3)  { animation-delay: 0.06s; }
+.anim-stagger > *:nth-child(4)  { animation-delay: 0.09s; }
+.anim-stagger > *:nth-child(5)  { animation-delay: 0.12s; }
+.anim-stagger > *:nth-child(6)  { animation-delay: 0.15s; }
+.anim-stagger > *:nth-child(7)  { animation-delay: 0.18s; }
+.anim-stagger > *:nth-child(8)  { animation-delay: 0.21s; }
+.anim-stagger > *:nth-child(9)  { animation-delay: 0.24s; }
+.anim-stagger > *:nth-child(n+10) { animation-delay: 0.27s; }
+
+.anim-pop { animation: pop-in 0.22s var(--ease-out-expo) backwards; }
+
+/* Cards lift slightly under a mouse; no hover effects on touch screens. */
+@media (hover: hover) and (pointer: fine) {
+  .card-hover { transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.2s ease, transform 0.2s var(--ease-out-expo); }
+  /* Only cards you can click lift; content cards just highlight. */
+  a.card-hover:hover, .card-hover.cursor-pointer:hover, .card-hover[role="button"]:hover { transform: translateY(-1px); }
+}
+/* Press feedback on touch: a quick dim instead of hover states. */
+@media (hover: none) {
+  .card-hover:active { background-color: var(--th-surface-2); }
+}
+
+/* ── Touch & small screens ──────────────────────────────────────────────── */
+@layer base {
+  /* Fingers need ~44px targets. On touch screens every button and link gets
+     an invisible hit area around it, so compact controls stay easy to tap
+     without changing how they look. (In the base layer, so utility classes
+     such as `absolute` still win over `position: relative`.) */
+  @media (pointer: coarse) {
+    button, a[href], [role="button"], label:has(> input[type="checkbox"]) { position: relative; touch-action: manipulation; }
+    button::after, a[href]::after, [role="button"]::after {
+      content: ''; position: absolute; left: 50%; top: 50%;
+      width: max(100%, 44px); height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+    input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; }
+  }
+}
+/* iOS zooms the page when a focused field's text is under 16px. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+}
+/* Wide content (stack traces, JSON, tables) scrolls inside its own box. */
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+
 /* ── JinniLoader (jinAi design system) ───────────────────────────────────── */
 .jinni-loader { position: relative; max-width: 100%; }
 .jinni-loader > img, .jinni-loader > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -402,8 +477,10 @@ button:active, .card-hover, .skeleton {
 /* ── Reduced motion ──────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .skeleton, .animate-spin, .animate-pulse, .jinni-loader * { animation: none !important; }
-  .animate-fade-up, .animate-fade-in, .animate-scale-in, .animate-slide-left {
+  .animate-fade-up, .animate-fade-in, .animate-scale-in, .animate-slide-left,
+  .anim-page > * > *, .anim-stagger > *, .anim-pop {
     animation: none !important; opacity: 1; transform: none;
   }
+  .card-hover:hover { transform: none !important; }
   button:active:not(:disabled) { transform: none; }
 }

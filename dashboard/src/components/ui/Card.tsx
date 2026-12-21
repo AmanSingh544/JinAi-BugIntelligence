@@ -12,8 +12,8 @@ export function Card({ className, hover = true, padding = 'md', children, ...pro
         'bg-th-surface border border-th rounded-lg',
         hover && 'card-hover',
         padding === 'sm'  && 'p-3',
-        padding === 'md'  && 'p-5',
-        padding === 'lg'  && 'p-6',
+        padding === 'md'  && 'p-4 sm:p-5',
+        padding === 'lg'  && 'p-4 sm:p-6',
         className,
       )}
       {...props}

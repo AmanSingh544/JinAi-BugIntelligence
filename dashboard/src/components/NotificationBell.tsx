@@ -78,19 +78,29 @@ export default function NotificationBell() {
       <button
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'relative w-6 h-6 flex items-center justify-center rounded-md transition-colors duration-150',
+          'relative w-10 h-10 sm:w-6 sm:h-6 flex items-center justify-center rounded-md transition-colors duration-150',
           open ? 'bg-th-surface-2 text-th-2' : 'text-th-3 hover:text-th-2 hover:bg-th-surface-2'
         )}
         title="Notifications"
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+        aria-expanded={open}
       >
-        <Bell size={13} />
+        <motion.span
+          key={unreadCount}
+          initial={false}
+          animate={unreadCount > 0 ? { rotate: [0, -14, 12, -8, 5, 0] } : { rotate: 0 }}
+          transition={{ duration: 0.6, ease: 'easeOut' }}
+          className="flex origin-top"
+        >
+          <Bell size={13} className="w-[18px] h-[18px] sm:w-[13px] sm:h-[13px]" />
+        </motion.span>
         <AnimatePresence>
           {unreadCount > 0 && (
             <motion.span
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0 }}
-              className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-red-500 text-white text-[8px] font-bold rounded-full flex items-center justify-center leading-none"
+              className="absolute top-1 right-1 sm:-top-1 sm:-right-1 w-3.5 h-3.5 bg-red-500 text-white text-[8px] font-bold rounded-full flex items-center justify-center leading-none"
             >
               {unreadCount > 9 ? '9+' : unreadCount}
             </motion.span>
@@ -104,8 +114,9 @@ export default function NotificationBell() {
             initial={{ opacity: 0, scale: 0.95, y: -4 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -4 }}
-            transition={{ duration: 0.15 }}
-            className="absolute top-10 right-0 w-80 bg-th-surface border border-th rounded-xl shadow-2xl z-50 overflow-hidden"
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            style={{ transformOrigin: 'top right' }}
+            className="fixed left-2 right-2 top-[60px] sm:absolute sm:left-auto sm:top-10 sm:right-0 sm:w-80 bg-th-surface border border-th rounded-xl shadow-2xl z-50 overflow-hidden"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-th">
@@ -119,14 +130,14 @@ export default function NotificationBell() {
                     <CheckCheck size={11} /> All read
                   </button>
                 )}
-                <button onClick={() => setOpen(false)} className="text-th-3 hover:text-th-2 transition-colors duration-150">
+                <button onClick={() => setOpen(false)} aria-label="Close notifications" className="text-th-3 hover:text-th-2 transition-colors duration-150">
                   <X size={13} />
                 </button>
               </div>
             </div>
 
             {/* Body */}
-            <div className="max-h-72 overflow-y-auto">
+            <div className="max-h-[min(70dvh,28rem)] sm:max-h-72 overflow-y-auto">
               {loading ? (
                 <div className="px-4 py-6 flex justify-center"><JinniLoader variant="ring" size={40} label="Loading notifications" /></div>
               ) : notifications.length === 0 ? (
@@ -135,14 +146,16 @@ export default function NotificationBell() {
                   <p className="text-xs text-th-3">No notifications</p>
                 </div>
               ) : (
-                notifications.map((n) => (
-                  <div
+                notifications.map((n, i) => (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: n.read_at ? 0.5 : 1, y: 0 }}
+                    transition={{ delay: Math.min(i, 8) * 0.03, duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
                     key={n.id}
                     onClick={() => !n.read_at && void markAsRead(n.id)}
                     className={cn(
                       'px-4 py-3 border-b border-th-sub last:border-0 transition-colors duration-150',
                       !n.read_at && 'bg-th-surface-2/30 cursor-pointer hover:bg-th-surface-2/50',
-                      n.read_at && 'opacity-50'
                     )}
                   >
                     <div className="flex items-start gap-2">
@@ -163,7 +176,7 @@ export default function NotificationBell() {
                         </p>
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                 ))
               )}
             </div>

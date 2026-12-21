@@ -14,7 +14,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || loading}
         className={cn(
-          'inline-flex items-center justify-center gap-1.5 font-medium rounded-md select-none',
+          'inline-flex items-center justify-center gap-1.5 font-medium rounded-md select-none whitespace-nowrap',
           'transition-all duration-150 cursor-pointer',
           'focus-visible:outline-2 focus-visible:outline-offset-2',
           'disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none',
@@ -45,10 +45,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             'hover:bg-th-surface-2 hover:text-th',
             'focus-visible:outline-[var(--th-accent)]',
           ],
-          size === 'xs' && 'text-[11px] px-2 py-1 h-6 rounded gap-1',
-          size === 'sm' && 'text-xs px-2.5 py-1.5 h-7',
-          size === 'md' && 'text-sm px-3 py-1.5 h-8',
-          size === 'lg' && 'text-sm px-4 py-2 h-9',
+          // Touch screens get finger-sized buttons; mouse users keep the compact sizes.
+          size === 'xs' && 'text-[11px] px-2 py-1 h-6 rounded gap-1 pointer-coarse:h-9 pointer-coarse:px-3',
+          size === 'sm' && 'text-xs px-2.5 py-1.5 h-7 pointer-coarse:h-10 pointer-coarse:px-3.5',
+          size === 'md' && 'text-sm px-3 py-1.5 h-8 pointer-coarse:h-11 pointer-coarse:px-4',
+          size === 'lg' && 'text-sm px-4 py-2 h-9 pointer-coarse:h-11',
           className,
         )}
         {...props}
